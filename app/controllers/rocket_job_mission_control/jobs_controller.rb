@@ -273,8 +273,9 @@ module RocketJobMissionControl
       redirect_to(job_path(@job), status: :see_other)
     end
 
-    # Redirects to the failed slice when it does not hold the record that a link or form names, such as after the
-    # record was deleted in another tab.
+    # Redirects to the failed slice when it does not hold the record that a link or form names, such as one past its
+    # last record after a record was deleted in another tab. The slice and record are found by their position, so a
+    # stale page whose record moved within the slice names another record, which this does not detect.
     def failed_record_gone(slice, line_index, error_type, offset)
       flash[:warning] = t("job.failures.record_gone", record_number: slice.first_record_number + line_index)
       redirect_to(view_slice_job_path(@job, error_type: error_type, offset: offset), status: :see_other)

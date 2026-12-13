@@ -40,9 +40,15 @@ Mission Control 8 goes with Rocket Job 8.
   `RocketJob::EncodingValidator`.
 - An encoding, or what to do with invalid characters, that is left blank on the job form clears it back
   to its default.
+- A Dirmon entry whose storage, such as an SFTP server, cannot be reached shows when it became
+  unavailable. Rocket Job 8 scans such an entry again on each run, and only fails it once its storage
+  has been unavailable for an hour, see `RocketJob::DirmonEntry.max_unavailable_seconds`, so until then
+  it is still shown as enabled.
 
 ### Fixes
 
+- Replicating a Dirmon entry no longer copies when the storage of the original became unavailable,
+  which could fail the copy before its own storage had been unavailable for an hour.
 - Editing or deleting a record of a failed slice asks the slice to replace or remove it, see Rocket Job's
   `Sliced::Slice#replace_record` and `#delete_record`, so that the slice keeps the header row of the file that it
   holds the rows of, which Rocket Job 8 stores for an input category with a format, and is read by it when it is

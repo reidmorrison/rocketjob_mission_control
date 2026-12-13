@@ -114,9 +114,7 @@ module RocketJobMissionControl
       else
         dirmon_params.each { |k, v| @dirmon_entry.send("#{k}=", v) }
         @dirmon_entry.properties = dirmon_entry_replicate.properties
-        dirmon_entry_replicate.errors.messages.each_pair do |field, message|
-          @dirmon_entry.errors.add(field, message)
-        end
+        @dirmon_entry.errors.merge!(dirmon_entry_replicate.errors)
         render :copy, status: FORM_ERROR_STATUS
       end
     end

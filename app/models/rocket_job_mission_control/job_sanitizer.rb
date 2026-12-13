@@ -23,8 +23,9 @@ module RocketJobMissionControl
     #     Parameters to extract the values from.
     #
     #   job_class [RocketJob::Job]
-    #     Job class from which the user editable fields and types will be retrieved. Without one that has them, such as a
-    #     job class name that names no class, no properties are permitted, and the model's own validation says why.
+    #     Job class from which the user editable fields and types will be retrieved. Without a job class, such as for a
+    #     Dirmon entry whose job class name names no class, or one that is not a job, such as String, no properties are
+    #     permitted, and the model's own validation says why.
     #
     #   target [ActiveModel::Base]
     #     Model to set the errors on.

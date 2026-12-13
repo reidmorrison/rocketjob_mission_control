@@ -29,8 +29,9 @@ module RocketJobMissionControl
     # Returns [Hash] the properties of the supplied Dirmon entry with the changes that its form posted, see
     # .diff_properties: each property that the form posted is set when it differs from the job class's default, and
     # removed otherwise, so that the job class decides it. Every other property is kept as it is saved, such as an
-    # input category's `allowed_columns` or `file_name`, since the form does not show it. Without a job class that has
-    # user editable fields, such as one that was removed, none are changed, and the entry's validation says why.
+    # input category's `allowed_columns` or `file_name`, since the form does not show it. When the entry's job class
+    # name names no class, such as one that was removed, or one that is not a job, such as String, none are changed,
+    # and the entry's validation says why.
     #
     # Parameters
     #   posted [Hash]

@@ -31,6 +31,14 @@ module RocketJobMissionControl
           assert_includes dirmon_entry.errors[:properties].first, "cannot build a RUBY_VERSION"
         end
 
+        it "is nil, and leaves why to the entry, when the entry has an error on its job class name" do
+          dirmon_entry = RocketJob::DirmonEntry.new(name: "test", pattern: "/tmp/*", job_class_name: "String")
+          dirmon_entry.validate
+
+          assert_nil dirmon_entry_job(dirmon_entry)
+          assert_empty dirmon_entry.errors[:properties]
+        end
+
         it "is nil without a job class" do
           assert_nil dirmon_entry_job(RocketJob::DirmonEntry.new(name: "test", pattern: "/tmp/*"))
         end

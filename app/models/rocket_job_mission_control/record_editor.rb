@@ -15,6 +15,12 @@ module RocketJobMissionControl
       JSON.pretty_generate(record.as_extended_json(mode: :relaxed))
     end
 
+    # Returns [String] the digest of the record's text, see #to_text, which a link or form that names the record
+    # carries, so that the record can be checked to be the one that its page showed.
+    def digest(record)
+      Digest::SHA256.hexdigest(to_text(record))
+    end
+
     # Returns [String] the record as the text to view on one line, see #to_text.
     def to_display_text(record)
       return record if record.is_a?(String)

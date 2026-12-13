@@ -41,7 +41,7 @@
                   <td><code><%= highlight_record(line) %></code></td>
                   <% if can?(:edit_slice, @job) %>
                     <td class='records-action'>
-                      <%= link_to "Edit", edit_slice_job_path(@job, offset: @offset, error_type: @failure_exception.class_name, line_index: index), class: 'btn btn-primary btn-sm' %>
+                      <%= link_to "Edit", edit_slice_job_path(@job, offset: @offset, error_type: @failure_exception.class_name, slice_id: @slice_id, line_index: index), class: 'btn btn-primary btn-sm' %>
                     </td>
                   <% end %>
                 </tr>

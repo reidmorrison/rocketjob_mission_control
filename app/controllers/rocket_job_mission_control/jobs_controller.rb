@@ -147,6 +147,7 @@ module RocketJobMissionControl
       return failed_slice_gone unless current_failure
 
       # Instance variables to share with the view and pagination.
+      @slice_id              = current_failure.id
       @lines                 = current_failure.records
       @failure_exception     = current_failure.exception
       @failure_record_number = current_failure.current_record_number
@@ -162,16 +163,17 @@ module RocketJobMissionControl
       # We need all the instance varaibles from the view_slice (above) to able to
       # Build the form as an array but only display the bad line
       authorize! :edit_slice, @job
-      error_type         = params[:error_type]
-      @line_index        = params[:line_index].to_i
-      @offset            = params.fetch(:offset, 0).to_i
-      scope              = @job.input.failed.where("exception.class_name" => error_type)
-      current_failure      = scope.order(_id: 1).limit(1).skip(@offset).first
+      error_type      = params[:error_type]
+      @line_index     = params[:line_index].to_i
+      @offset         = params.fetch(:offset, 0).to_i
+      current_failure = named_failed_slice(error_type)
       return failed_slice_gone unless current_failure
 
       @lines = current_failure.records
       return failed_record_gone(current_failure, @line_index, error_type, @offset) unless record_index?(@lines, @line_index)
 
+      @slice_id            = current_failure.id
+      @record_digest       = RecordEditor.digest(@lines[@line_index])
       @failure_exception   = current_failure.exception
       @first_record_number = current_failure.first_record_number
     end
@@ -184,16 +186,14 @@ module RocketJobMissionControl
       offset     = params.fetch(:offset, 0).to_i
       line_index = params[:line_index].to_i
 
-      # Find the same slice edit_slice displayed: filtered by error type and
-      # ordered so the offset selects the matching slice.
-      scope = @job.input.failed.where("exception.class_name" => error_type)
-      slice = scope.order(_id: 1).limit(1).skip(offset).first
+      slice = named_failed_slice(error_type)
       return failed_slice_gone unless slice
 
       # Replace only the edited record, converting its text back into a record
       # of the same kind, see RecordEditor. The other records are left as they are.
       records = slice.to_a.dup
       return failed_record_gone(slice, line_index, error_type, offset) unless record_index?(records, line_index)
+      return failed_record_changed(slice, line_index, error_type, offset) unless shown_record?(records[line_index])
 
       records[line_index] = RecordEditor.from_text(params.dig("job", "record"), records[line_index])
       slice.records       = records
@@ -219,14 +219,13 @@ module RocketJobMissionControl
       offset     = params.fetch(:offset, 0).to_i
       line_index = params[:line_index].to_i
 
-      # Finds specific slice [Array]
-      scope = @job.input.failed.where("exception.class_name" => error_type)
-      slice = scope.order(_id: 1).limit(1).skip(offset).first
+      slice = named_failed_slice(error_type)
       return failed_slice_gone unless slice
 
       # Deletes only the selected record, not every record equal to it.
       records = slice.to_a.dup
       return failed_record_gone(slice, line_index, error_type, offset) unless record_index?(records, line_index)
+      return failed_record_changed(slice, line_index, error_type, offset) unless shown_record?(records[line_index])
 
       records.delete_at(line_index)
       slice.records = records
@@ -288,16 +287,37 @@ module RocketJobMissionControl
     end
 
     # Redirects to the failed slice when it does not hold the record that a link or form names, such as one past its
-    # last record after a record was deleted in another tab. The slice and record are found by their position, so a
-    # stale page whose record moved within the slice names another record, which this does not detect.
+    # last record after a record was deleted in another tab.
     def failed_record_gone(slice, line_index, error_type, offset)
       flash[:warning] = t("job.failures.record_gone", record_number: slice.first_record_number + line_index)
       redirect_to(view_slice_job_path(@job, error_type: error_type, offset: offset), status: :see_other)
     end
 
+    # Redirects to the failed slice when the record that a form names is not the one that its page showed, see
+    # #shown_record?, such as one edited in another tab, or one that took its place when a record before it was
+    # deleted there.
+    def failed_record_changed(slice, line_index, error_type, offset)
+      flash[:warning] = t("job.failures.record_changed", record_number: slice.first_record_number + line_index)
+      redirect_to(view_slice_job_path(@job, error_type: error_type, offset: offset), status: :see_other)
+    end
+
+    # Returns [RocketJob::Sliced::Slice] the failed slice that a link or form names by its id, or nil when it is no
+    # longer a failed slice with an exception of the supplied class, such as after the job was retried. A slice is
+    # named by its id, rather than by its place among the failed slices, since that place changes when a slice before
+    # it is no longer failed.
+    def named_failed_slice(error_type)
+      @job.input.failed.where("exception.class_name" => error_type, :id => params[:slice_id].to_s).first
+    end
+
     # Whether the supplied index, from a link or form, is that of one of the supplied records of a slice.
     def record_index?(records, line_index)
       (0...records.size).cover?(line_index)
+    end
+
+    # Whether the supplied record is the one that the page of a link or form showed, by the digest of that record,
+    # see RecordEditor.digest.
+    def shown_record?(record)
+      RecordEditor.digest(record) == params[:record_digest]
     end
 
     def assign_job_values(target, hash)

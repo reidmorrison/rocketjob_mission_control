@@ -49,5 +49,13 @@ class RecordEditorTest < Minitest::Test
         assert_raises(JSON::ParserError) { editor.from_text("{oops", {"name" => "Jack"}) }
       end
     end
+
+    describe "a digest" do
+      it "is the same for equal records, and differs for others" do
+        assert_equal editor.digest({"name" => "Jack"}), editor.digest({"name" => "Jack"})
+        assert_not_equal editor.digest({"name" => "Jack"}), editor.digest({"name" => "Jill"})
+        assert_not_equal editor.digest("null\x00byte"), editor.digest("null\\x00byte")
+      end
+    end
   end
 end

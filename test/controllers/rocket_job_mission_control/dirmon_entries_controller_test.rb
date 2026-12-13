@@ -75,12 +75,33 @@ module RocketJobMissionControl
             patch :enable, params: {id: existing_dirmon_entry.id}
           end
 
-          it "succeeds" do
-            assert_response :success
+          it "shows the entry again with a status that Turbo renders" do
+            assert_response :unprocessable_content
           end
 
           it "alerts the user" do
             assert_equal I18n.t("dirmon_entry.enable.failure"), flash[:danger]
+          end
+        end
+
+        describe "when the entry is not valid" do
+          before do
+            # Writes the job class without validating it, as when the class was removed after the entry was saved.
+            existing_dirmon_entry.set(job_class_name: "NoSuchJob")
+            patch :enable, params: {id: existing_dirmon_entry.id}
+          end
+
+          it "shows the entry again with a status that Turbo renders" do
+            assert_response :unprocessable_content
+          end
+
+          it "says why" do
+            assert_includes flash[:danger], I18n.t("dirmon_entry.enable.failure")
+            assert_includes flash[:danger], "NoSuchJob"
+          end
+
+          it "keeps its state" do
+            assert_predicate existing_dirmon_entry.reload, :pending?
           end
         end
       end
@@ -106,12 +127,34 @@ module RocketJobMissionControl
             patch :disable, params: {id: existing_dirmon_entry.id}
           end
 
-          it "succeeds" do
-            assert_response :success
+          it "shows the entry again with a status that Turbo renders" do
+            assert_response :unprocessable_content
           end
 
           it "alerts the user" do
             assert_equal I18n.t("dirmon_entry.disable.failure"), flash[:danger]
+          end
+        end
+
+        describe "when the entry is not valid" do
+          before do
+            existing_dirmon_entry.enable!
+            # Writes the job class without validating it, as when the class was removed after the entry was saved.
+            existing_dirmon_entry.set(job_class_name: "NoSuchJob")
+            patch :disable, params: {id: existing_dirmon_entry.id}
+          end
+
+          it "shows the entry again with a status that Turbo renders" do
+            assert_response :unprocessable_content
+          end
+
+          it "says why" do
+            assert_includes flash[:danger], I18n.t("dirmon_entry.disable.failure")
+            assert_includes flash[:danger], "NoSuchJob"
+          end
+
+          it "keeps its state" do
+            assert_predicate existing_dirmon_entry.reload, :enabled?
           end
         end
       end

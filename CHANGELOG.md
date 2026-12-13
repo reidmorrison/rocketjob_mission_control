@@ -18,13 +18,14 @@ Mission Control 8 goes with Rocket Job 8.
   category's `schema` replaces: `columns`, `format_options` and an input category's `skip_unknown`. The
   job page no longer shows them, nor an input category's `header_cleanser`, `allowed_columns` and
   `required_columns`. It still shows the `columns` that an input category was saved with. A Dirmon entry
-  keeps the ones that it was saved with, until its form gives the category a schema.
-- Saving a Dirmon entry checks its properties, as Rocket Job 8 checks them when an entry is saved. An entry
-  whose category still sets an option that Rocket Job 8 removes, such as `allowed_columns`, or whose
-  properties cannot build its job, shows why it cannot be saved. Giving the category a schema in the form
-  removes the options that the schema replaces, and saving the form's `validate_rows` removes a saved
-  `mode`, which it replaces, so that the entry can be saved. Previously an entry was checked as it was
-  saved before the form changed it, so such an entry could not be corrected.
+  keeps the ones that it was saved with.
+- Rocket Job 8 checks the properties of a Dirmon entry whenever the entry is saved, including when it is
+  enabled or disabled. An entry whose category still sets an option that Rocket Job 8 removes, such as
+  `allowed_columns`, or whose properties cannot build its job, shows why it cannot be saved, and keeps its
+  state when it cannot be enabled or disabled. Its form does not show the removed options, so replace them
+  with a schema before upgrading, with Rocket Job 7.3's `bin/rails rocket_job:upgrade:apply`, or in a console.
+  A saved `mode` of `:hash` or `:line` needs no change, since Rocket Job 8 reads it as `validate_rows`.
+  Previously an entry was checked as it was saved before the form changed it.
 
 ### Fixes
 

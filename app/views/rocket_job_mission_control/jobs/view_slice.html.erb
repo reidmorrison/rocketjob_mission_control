@@ -37,11 +37,11 @@
               <% @lines.each_with_index do |line, index| %>
                 <% failed = (index + 1 == @view_slice_pagination[:record_number]) %>
                 <tr id="<%= index + 1 %>" tabindex="<%= index + 1 %>" class='<%= "records-failed" if failed %>'>
-                  <td class='records-line-number'><%= @first_record_number + index %></td>
+                  <td class='records-line-number'><%= @slice.record_number_at(index) %></td>
                   <td><code><%= highlight_record(line) %></code></td>
                   <% if can?(:edit_slice, @job) %>
                     <td class='records-action'>
-                      <%= link_to "Edit", edit_slice_job_path(@job, error_type: @failure_exception.class_name, slice_id: @slice_id, line_index: index, record_digest: record_digest(line)), class: 'btn btn-primary btn-sm' %>
+                      <%= link_to "Edit", edit_slice_job_path(@job, error_type: @failure_exception.class_name, slice_id: @slice.id, line_index: index, record_digest: record_digest(line)), class: 'btn btn-primary btn-sm' %>
                     </td>
                   <% end %>
                 </tr>
@@ -56,6 +56,8 @@
 
 <script>
   $(document).ready(function () {
-    document.getElementById(<%= @view_slice_pagination[:record_number] %>).focus();
+    // The slice holds no failed record when it failed after its last record, such as in an after_slice callback.
+    var failed = document.getElementById(<%= @view_slice_pagination[:record_number].to_json %>);
+    if (failed) failed.focus();
   });
 </script>

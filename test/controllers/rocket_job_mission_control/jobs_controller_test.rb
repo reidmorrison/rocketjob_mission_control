@@ -528,8 +528,8 @@ module RocketJobMissionControl
         it "assigns the failed slice details" do
           assert_equal error_type,                          assigns(:failure_exception).class_name
           assert_equal failed_slice.current_record_number,  assigns(:failure_record_number)
-          assert_equal failed_slice.first_record_number,    assigns(:first_record_number)
-          assert_equal failed_slice.records,                assigns(:lines)
+          assert_equal failed_slice,                        assigns(:slice)
+          assert_equal failed_slice.to_a,                   assigns(:lines)
         end
 
         it "paginates from the requested offset" do
@@ -568,6 +568,39 @@ module RocketJobMissionControl
 
           assert_redirected_to job_path(failed_job)
           assert_equal I18n.t("job.failures.slice_gone"), flash[:warning]
+        end
+
+        it "renders a slice that holds no failed record, such as one that failed after its last record" do
+          failed_slice.delete_record(0)
+          failed_slice.save!
+          get :view_slice, params: {id: failed_job.id, error_type: error_type, offset: "0"}
+
+          assert_response :success
+          assert_not_includes response.body, "records-failed"
+          assert_includes response.body, "if (failed) failed.focus();"
+        end
+
+        it "numbers the rows of a file as the slice numbers them, also after a record before them is removed" do
+          job = KaboomBatchJob.new
+          job.input_category.format     = :csv
+          job.input_category.slice_size = 3
+          job.upload do |stream|
+            stream << "name"
+            %w[first second third].each { |name| stream << name }
+          end
+          job.save!
+          begin
+            job.perform_now
+          rescue ArgumentError
+            # KaboomBatchJob fails each record, which fails its slice.
+          end
+          slice = job.input.failed.first
+          slice.delete_record(0)
+          slice.save!
+          get :view_slice, params: {id: job.id, error_type: slice.exception.class_name, offset: "0"}
+
+          assert_select "td.records-line-number", count: 2
+          assert_equal(%w[2 3], css_select("td.records-line-number").map { |cell| cell.text.strip })
         end
 
         it "highlights unprintable bytes in a record" do
@@ -613,10 +646,10 @@ module RocketJobMissionControl
         end
 
         it "assigns the slice details" do
-          assert_equal error_type,                       assigns(:failure_exception).class_name
-          assert_equal failed_slice.first_record_number, assigns(:first_record_number)
-          assert_equal failed_slice.records,             assigns(:lines)
-          assert_equal 0,                                assigns(:line_index)
+          assert_equal error_type,        assigns(:failure_exception).class_name
+          assert_equal failed_slice,      assigns(:slice)
+          assert_equal failed_slice.to_a, assigns(:lines)
+          assert_equal 0,                 assigns(:line_index)
         end
 
         it "renders the edit slice title and record header" do
@@ -735,11 +768,11 @@ module RocketJobMissionControl
         end
 
         it "keeps the header row of the rows of a file that the slice holds" do
-          rows  = IOStreams::Slice.new(["Jack,21", "Jill,x"], header: %w[name age], format: :csv)
+          rows  = IOStreams::Slice.new(["Jack,21", "Jill,x"], header: %w[name age], format: :csv, record_number: 1)
           slice = failed_slice_with(rows)
           update_record(slice, 1, "Jill,22")
 
-          assert_equal ["Jack,21", "Jill,22"], slice.records.to_a
+          assert_equal ["Jack,21", "Jill,22"], slice.records.rows
           assert_equal %w[name age], slice.records.header
         end
 
@@ -1099,12 +1132,12 @@ module RocketJobMissionControl
 
         it "keeps the header row of the rows of a file that the slice holds" do
           slice         = failed_job.input.failed.order(_id: 1).first
-          slice.records = IOStreams::Slice.new(["Jack,21", "Jill,x"], header: %w[name age], format: :csv)
+          slice.records = IOStreams::Slice.new(["Jack,21", "Jill,x"], header: %w[name age], format: :csv, record_number: 1)
           slice.save!
-          patch :delete_line, params: {id: failed_job.id, error_type: slice.exception.class_name, offset: "0", line_index: "1"}
+          delete_record(slice, 1, "Jill,x")
           records = failed_job.input.find(slice.id).records
 
-          assert_equal ["Jack,21"], records.to_a
+          assert_equal ["Jack,21"], records.rows
           assert_equal %w[name age], records.header
         end
       end

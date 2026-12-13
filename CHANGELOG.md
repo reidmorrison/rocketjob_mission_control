@@ -34,6 +34,12 @@ Mission Control 8 goes with Rocket Job 8.
   and output category, such as `Windows-1252`, and what an upload does with characters that are not valid
   in it, `invalid_characters`, which Rocket Job 8 adds. So a Dirmon entry can read the files of a partner
   who sends Windows-1252 without changing the job.
+- The encoding is picked from a list of the common encodings, such as `UTF-8`, `Windows-1252` and
+  `IBM037`, or any other that Ruby knows is typed in. The `source_encoding` and `target_encoding` of a
+  `CopyFileJob` are picked the same way, as is any field that a job validates as an encoding, see
+  `RocketJob::EncodingValidator`.
+- An encoding, or what to do with invalid characters, that is left blank on the job form clears it back
+  to its default.
 
 ### Fixes
 

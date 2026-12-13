@@ -14,13 +14,6 @@
       <%= f.hidden_field :name, value: input_category.name %>
 
       <div class="mb-3">
-        <%= f.label :columns %>
-        <% options = input_category.columns || []%>
-        <%# include_hidden posts the columns even when none are selected, so that clearing them removes them. %>
-        <%= f.select(:columns, options_for_select(options, options), { include_hidden: true }, { class: "tom-select form-select", multiple: true }) %>
-      </div>
-
-      <div class="mb-3">
         <%= f.label :format %>
         <% options = extract_inclusion_values(RocketJob::Category::Input, :format) %>
         <% value = input_category.format %>
@@ -33,22 +26,9 @@
       </div>
 
       <div class="mb-3">
-        <%= f.label :format_options %>
-        <% value = input_category.format_options %>
-        <%= f.text_field(:format_options, value: value ? value.to_json : nil, class: "form-control", placeholder: '{"key1":"value1", "key2":"value2", "key3":"value3"}') %>
-      </div>
-
-      <div class="mb-3">
         <%= f.label :validate_rows %>
         <%= validate_rows_select(f, input_category) %>
         <div class="form-text">Parse each row of a file in the format while it is uploaded, so that a file with a row that cannot be read is rejected before processing starts. Needs a format.</div>
-      </div>
-
-      <div class="mb-3">
-        <%= f.label "Skip and Ignore Unknown Columns" %>
-        <% options = extract_inclusion_values(RocketJob::Category::Input, :skip_unknown) %>
-        <% value = input_category.skip_unknown %>
-        <%= f.select(:skip_unknown, options, { include_blank: true, selected: value }, { class: "tom-select form-select" }) %>
       </div>
 
       <div class="mb-3">

@@ -928,7 +928,7 @@ module RocketJobMissionControl
 
           assert_response :see_other
           assert_redirected_to dirmon_entries_path
-          assert_equal "Access not authorized.", flash[:alert]
+          assert_equal "Access not authorized.", flash[:danger]
         end
       end
 

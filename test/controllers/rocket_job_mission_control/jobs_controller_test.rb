@@ -11,6 +11,22 @@ module RocketJobMissionControl
       end
     end
 
+    # Aborts another job when it is aborted, as a job class of the host application could.
+    class AbortsOtherJob < RocketJob::Job
+      field :other_job_id, type: String
+
+      after_abort :abort_other_job
+
+      def perform
+      end
+
+      private
+
+      def abort_other_job
+        RocketJob::Job.find(other_job_id).abort!
+      end
+    end
+
     describe JobsController do
       before do
         set_role(:admin)
@@ -428,6 +444,14 @@ module RocketJobMissionControl
             assert_equal "Could not #{action} the job while it is #{state}.", flash[:warning]
             assert_equal state, stale_job.reload.state
           end
+        end
+
+        it "is an error when another job refuses an event that the job fires" do
+          other_job        = RocketJob::Jobs::SimpleJob.create!(state: :completed)
+          aborts_other_job = AbortsOtherJob.create!(other_job_id: other_job.id.to_s)
+
+          error = assert_raises(AASM::InvalidTransition) { patch :abort, params: {id: aborts_other_job.id} }
+          assert_equal other_job, error.object
         end
 
         it "says why for pause on a running job that cannot be paused" do

@@ -2,9 +2,9 @@ module RocketJobMissionControl
   module JobSanitizer
     CATEGORIES_FIELDS = %i[id name format format_options schema validate_rows skip_unknown slice_size columns].freeze
 
-    # The category fields whose blank value means their default, nil, such as no `schema`, so that blanking them
-    # clears a value that was set.
-    CLEARABLE_CATEGORY_FIELDS = %i[schema validate_rows].freeze
+    # The category fields whose blank value means their default, nil, such as no `schema` or `format_options`, so that
+    # blanking them clears a value that was set.
+    CLEARABLE_CATEGORY_FIELDS = %i[schema format_options validate_rows].freeze
 
     # The param that the job and Dirmon entry forms post each kind of category in, by the property that holds those
     # categories, with their class.
@@ -148,10 +148,15 @@ module RocketJobMissionControl
 
     # Returns [Hash] the format options of a category as its form gives them, the JSON of a Hash, see
     # RocketJob::Category::Base#format_options.
-    # Returns nil, and adds the error to the supplied target, when the JSON is not valid, so that the format options
-    # are not changed.
+    # Returns nil, and adds the error to the supplied target, when the JSON is not valid, or is not that of a Hash,
+    # such as `[1]` or `null`, which the category's Hash field would save as nil, so that the format options are not
+    # changed.
     def self.sanitize_format_options(value, target)
-      JSON.parse(value)
+      format_options = JSON.parse(value)
+      return format_options if format_options.is_a?(Hash)
+
+      target&.errors&.add(:properties, "Format options are not a JSON object.")
+      nil
     rescue JSON::ParserError => e
       target&.errors&.add(:properties, "Format options are not valid JSON: #{e.message}")
       nil

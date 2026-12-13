@@ -168,6 +168,12 @@ class JobSanitizerTest < Minitest::Test
                                                                                RocketJob::Category::Input)
       end
 
+      it "clears blank format options" do
+        assert_equal [{name: "main", format_options: nil}],
+                     RocketJobMissionControl::JobSanitizer.sanitize_categories({"0" => {name: "main", format_options: ""}},
+                                                                               RocketJob::Category::Input)
+      end
+
       it "removes the blank entry that a multi-select posts from the columns" do
         properties = {"0" => {name: "main", columns: ["", "name", "age"]}}
 
@@ -197,6 +203,16 @@ class JobSanitizerTest < Minitest::Test
                      RocketJobMissionControl::JobSanitizer.sanitize_categories(properties, RocketJob::Category::Input, true, @job)
         assert_equal :properties, @job.errors.first.attribute
         assert_includes @job.errors.first.message, "Format options are not valid JSON"
+      end
+
+      ["[1]", %("pipe"), "1", "true", "null"].each do |json|
+        it "leaves out format options of #{json}, which are not a JSON object, and sets the error" do
+          properties = {"0" => {name: "main", format_options: json}}
+
+          assert_equal [{name: "main"}],
+                       RocketJobMissionControl::JobSanitizer.sanitize_categories(properties, RocketJob::Category::Input, true, @job)
+          assert_equal "Format options are not a JSON object.", @job.errors.first.message
+        end
       end
 
       it "converts each value by its field in the category class" do

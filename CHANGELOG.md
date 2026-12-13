@@ -29,7 +29,9 @@ This project adheres to [Semantic Versioning](http://semver.org/).
   not saved, and the Copy form says why, with the entry's saved properties, as the Edit form shows them. It was
   saved without that value, and the error was never shown.
 - Format options that are not valid JSON are shown as an error of the job, Dirmon entry and Copy forms, as a schema
-  that is not valid JSON is, rather than raising.
+  that is not valid JSON is, rather than raising. So are format options whose JSON is not an object, such as `[1]`,
+  which cleared the saved format options. Leaving a job's format options blank clears them, rather than keeping
+  them.
 
 ## [7.2.0] 2026-11-17
 

@@ -288,7 +288,7 @@ module RocketJobMissionControl
 
       flash[:danger] = t("job.find.failure", id: params[:id])
 
-      redirect_to(jobs_path)
+      redirect_to(jobs_path, status: :see_other)
     end
 
     def job_params
@@ -338,7 +338,7 @@ module RocketJobMissionControl
 
       raise exception if Rails.env.local?
 
-      redirect_back_or_to(jobs_path, allow_other_host: false)
+      redirect_back_or_to(jobs_path, allow_other_host: false, status: :see_other)
     end
 
     def render_datatable(jobs, description, columns, sort_order)

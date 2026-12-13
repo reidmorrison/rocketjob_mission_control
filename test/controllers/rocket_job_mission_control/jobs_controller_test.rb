@@ -372,6 +372,28 @@ module RocketJobMissionControl
         end
       end
 
+      # Turbo sends an action link with its own verb, which fetch keeps across a 302, but not across a 303.
+      describe "a redirect from an action link" do
+        it "is a 303 for a job that is not found" do
+          patch :pause, params: {id: 42}
+
+          assert_response :see_other
+          assert_redirected_to jobs_path
+        end
+
+        # The rescue only redirects outside of development and test.
+        it "is a 303 for a role that may not act on the job" do
+          set_role(:dirmon)
+          Rails.stub(:env, ActiveSupport::EnvironmentInquirer.new("production")) do
+            patch :pause, params: {id: pausable_job.id}
+          end
+
+          assert_response :see_other
+          assert_redirected_to jobs_path
+          assert_equal "Access not authorized.", flash[:danger]
+        end
+      end
+
       describe "role base authentication control" do
         %i[index aborted completed failed paused queued running scheduled].each do |method|
           it "#{method} has read access as default" do

@@ -7,7 +7,7 @@ module RocketJobMissionControl
     rescue_from AccessGranted::AccessDenied do |exception|
       raise exception if Rails.env.local?
 
-      redirect_back_or_to(dirmon_entries_path, allow_other_host: false, alert: "Access not authorized.")
+      redirect_back_or_to(dirmon_entries_path, allow_other_host: false, alert: "Access not authorized.", status: :see_other)
     end
 
     def index
@@ -154,7 +154,7 @@ module RocketJobMissionControl
       return if (@dirmon_entry = RocketJob::DirmonEntry.where(id: params[:id]).first)
 
       flash[:danger] = t("dirmon_entry.find.failure", id: params[:id])
-      redirect_to(dirmon_entries_path)
+      redirect_to(dirmon_entries_path, status: :see_other)
     end
 
     def dirmon_params

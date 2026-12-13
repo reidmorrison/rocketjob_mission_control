@@ -835,14 +835,19 @@ module RocketJobMissionControl
         end
 
         describe "whose storage is unavailable" do
-          before do
-            existing_dirmon_entry.update!(unavailable_at: Time.current - 120)
-            get :show, params: {id: existing_dirmon_entry.id}
-          end
-
           it "shows since when" do
+            existing_dirmon_entry.update!(state: :enabled, unavailable_at: Time.current - 120)
+            get :show, params: {id: existing_dirmon_entry.id}
+
             assert_includes response.body, "Storage Unavailable Since:"
             assert_includes response.body, "#{RocketJob.seconds_as_duration(120)} ago"
+          end
+
+          it "does not show it once the entry is no longer scanned, such as when it is disabled" do
+            existing_dirmon_entry.update!(state: :disabled, unavailable_at: Time.current - 120)
+            get :show, params: {id: existing_dirmon_entry.id}
+
+            assert_not_includes response.body, "Storage Unavailable Since:"
           end
         end
       end

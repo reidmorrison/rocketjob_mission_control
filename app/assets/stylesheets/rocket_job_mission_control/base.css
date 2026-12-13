@@ -4,41 +4,11 @@ html, body, #wrapper, #wrapper > .container-fluid, #main {
 
 /* Cosmic theme palette (ported from the semantic_logger v5 docs). */
 :root {
-  --cosmic-space:  #05060f;
   --cosmic-blue:   #1565d8;
   --cosmic-blue-dark: #0d47a1;
-  --cosmic-flame:  #ff6a18;
-  --cosmic-flame-border: #ff8a2a;
-  /* Darker, muted flame for the selected/active state so it reads clearly
-     without the bright orange glare. */
-  --cosmic-flame-active: #a34a0c;
   --cosmic-code-bg: #0d1330;
   --cosmic-code-border: #232a4d;
   --cosmic-code-text: #e6e6f0;
-}
-
-/* Deep-space starfield header banner with a dark overlay, replacing the old
-   red/black gradient. */
-.navbar-default {
-  background-color: var(--cosmic-space);
-  background-image: linear-gradient(rgba(5, 8, 24, 0.78), rgba(5, 8, 24, 0.86)), url('../rocket_job_mission_control-images/header-banner.jpg');
-  background-size: cover;
-  background-position: center;
-}
-.navbar-default .navbar-nav > li > a { color: rgba(255, 255, 255, 0.75); }
-.navbar-default .navbar-nav > li > a:hover,
-.navbar-default .navbar-nav > li > a:focus {
-  color: #fff;
-  background-color: rgba(255, 106, 24, 0.35);
-}
-.navbar-default .navbar-nav > .active > a,
-.navbar-default .navbar-nav > .active > a:hover,
-.navbar-default .navbar-nav > .active > a:focus {
-  color: #fff;
-  background-color: var(--cosmic-flame-active);
-}
-.navbar-default .navbar-collapse, .navbar-default .navbar-form {
-  border: 0;
 }
 
 #wrapper { background-color: #f7f7f7; }
@@ -137,23 +107,6 @@ table.datatable thead > tr > th {
   border-color: var(--cosmic-blue-dark);
 }
 
-/* Secondary buttons (Cancel and other non-primary actions): a solid light-grey
-   fill instead of Bootstrap's default white, so they read as buttons against
-   the page background. */
-.btn-default {
-  color: #333;
-  background-color: #e6e9f0;
-  border-color: #c7cede;
-}
-.btn-default:hover,
-.btn-default:focus,
-.btn-default:active,
-.btn-default.active {
-  color: #333;
-  background-color: #d4d9e6;
-  border-color: #b3bbd0;
-}
-
 /* Center the show-page action toolbar and let its groups flow inline. */
 .job-actions {
   margin-left: 0;
@@ -211,24 +164,6 @@ table.datatable thead > tr > th {
   font-weight: 600;
   color: inherit;
 }
-
-/* Input/Output Categories sub-panels themed to the brand two-tone:
-   Input (panel-primary) = cosmic blue, Output (panel-success) = flame orange. */
-.panel-primary { border-color: var(--cosmic-blue); }
-.panel-primary > .panel-heading {
-  color: #fff;
-  background-color: var(--cosmic-blue);
-  border-color: var(--cosmic-blue);
-}
-.panel-primary > .panel-heading + .panel-collapse > .panel-body { border-top-color: var(--cosmic-blue); }
-
-.panel-success { border-color: #e8760f; }
-.panel-success > .panel-heading {
-  color: #fff;
-  background-color: #e8760f;
-  border-color: #e8760f;
-}
-.panel-success > .panel-heading + .panel-collapse > .panel-body { border-top-color: #e8760f; }
 
 .job-list {
   height: 100%;
@@ -435,8 +370,7 @@ h3 { margin-top: 0; }
 /* Fixed-width sidebar rail on wide screens. The sidebar is taken out of flow
    (position: fixed) so it no longer shares Bootstrap's float row with #main;
    #main simply reserves 180px on the left. This avoids the content dropping
-   below the tall floated sidebar. Below 769px the layout falls back to
-   Bootstrap's offcanvas grid, which shrinks the sidebar to icons. */
+   below the tall floated sidebar. */
 @media screen and (min-width: 769px) {
   #sidebar {
     position: fixed;
@@ -455,23 +389,6 @@ h3 { margin-top: 0; }
 }
 
 @media screen and (max-width: 768px) {
-  .row-offcanvas {
-    position: relative;
-    -webkit-transition: all 0.25s ease-out;
-    -moz-transition: all 0.25s ease-out;
-    transition: all 0.25s ease-out;
-  }
-
-  .row-offcanvas-left.active { left: 33%; }
-
-  .row-offcanvas-left.active .sidebar-offcanvas {
-    left: -33%;
-    position: absolute;
-    top: 0;
-    width: 33%;
-    margin-left: 5px;
-  }
-
   #sidebar, #sidebar a, #sidebar-footer a { padding-left: 6px; }
 }
 

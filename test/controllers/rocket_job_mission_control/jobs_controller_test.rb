@@ -1116,6 +1116,7 @@ module RocketJobMissionControl
         it "is shown on the job page" do
           get :show, params: {id: csv_job.id}
 
+          assert_includes response.body, "Encoding:"
           assert_includes response.body, "Windows-1252"
           assert_includes response.body, "Invalid Characters:"
         end
@@ -1188,6 +1189,7 @@ module RocketJobMissionControl
             job.save!
             get :show, params: {id: job.id}
 
+            assert_includes response.body, "Encoding:"
             assert_includes response.body, "ISO-8859-1"
           end
 

@@ -1120,6 +1120,18 @@ module RocketJobMissionControl
           assert_includes response.body, "Invalid Characters:"
         end
 
+        [nil, ""].each do |encoding|
+          it "is not shown on the job page when it is #{encoding.inspect}" do
+            job                         = CSVJob.new
+            job.input_category.encoding = encoding
+            job.save!
+            get :show, params: {id: job.id}
+
+            assert_response :success
+            assert_not_includes response.body, "Encoding:"
+          end
+        end
+
         it "can be edited" do
           get :edit, params: {id: csv_job.id}
 
@@ -1177,6 +1189,16 @@ module RocketJobMissionControl
             get :show, params: {id: job.id}
 
             assert_includes response.body, "ISO-8859-1"
+          end
+
+          it "is not shown on the job page when it is blank" do
+            job                          = DataImportJob.new
+            job.output_category.encoding = ""
+            job.save!
+            get :show, params: {id: job.id}
+
+            assert_response :success
+            assert_not_includes response.body, "Encoding:"
           end
         end
       end

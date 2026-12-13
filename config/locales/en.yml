@@ -61,6 +61,8 @@ en:
       confirm: "Are you sure you want to %{action} this job?"
     failures:
       no_errors: 'No slice failures present.'
+      slice_gone: 'That failed slice is no longer there. The job may have been retried.'
+      record_gone: 'Record %{record_number} is no longer in the slice.'
 
   dirmon_entry:
     find:

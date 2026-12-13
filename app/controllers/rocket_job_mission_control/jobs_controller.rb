@@ -141,12 +141,13 @@ module RocketJobMissionControl
       # Offset refers to the slice number from the array "scope".
       @offset         = params.fetch(:offset, 0).to_i
       current_failure = scope.order(_id: 1).limit(1).skip(@offset).first
+      return failed_slice_gone unless current_failure
 
       # Instance variables to share with the view and pagination.
       @lines                 = current_failure.records
-      @failure_exception     = current_failure&.exception
-      @failure_record_number = current_failure&.current_record_number
-      @first_record_number   = current_failure&.first_record_number
+      @failure_exception     = current_failure.exception
+      @failure_record_number = current_failure.current_record_number
+      @first_record_number   = current_failure.first_record_number
       @view_slice_pagination = {
         record_number: current_failure.processing_record_number,
         offset:        @offset,
@@ -163,9 +164,13 @@ module RocketJobMissionControl
       @offset            = params.fetch(:offset, 0).to_i
       scope              = @job.input.failed.where("exception.class_name" => error_type)
       current_failure      = scope.order(_id: 1).limit(1).skip(@offset).first
-      @lines               = current_failure.records
-      @failure_exception   = current_failure&.exception
-      @first_record_number = current_failure&.first_record_number
+      return failed_slice_gone unless current_failure
+
+      @lines = current_failure.records
+      return failed_record_gone(current_failure, @line_index, error_type, @offset) unless record_index?(@lines, @line_index)
+
+      @failure_exception   = current_failure.exception
+      @first_record_number = current_failure.first_record_number
     end
 
     def update_slice
@@ -180,26 +185,27 @@ module RocketJobMissionControl
       # ordered so the offset selects the matching slice.
       scope = @job.input.failed.where("exception.class_name" => error_type)
       slice = scope.order(_id: 1).limit(1).skip(offset).first
+      return failed_slice_gone unless slice
 
       # Replace only the edited record, converting its text back into a record
       # of the same kind, see RecordEditor. The other records are left as they are.
-      records             = slice.to_a.dup
+      records = slice.to_a.dup
+      return failed_record_gone(slice, line_index, error_type, offset) unless record_index?(records, line_index)
+
       records[line_index] = RecordEditor.from_text(params.dig("job", "record"), records[line_index])
       slice.records       = records
 
-      if slice.save
-        logger.info("Slice Updated By #{login}, job: #{@job.id}, file_name: #{helpers.job_upload_file_name(@job)}")
-        flash[:success] = "slice updated"
-        redirect_to view_slice_job_path(@job, error_type: error_type, offset: offset)
-      else
-        flash[:danger] = "Error updating slice."
-      end
+      # A slice has no validations, so it is saved, or raises.
+      slice.save!
+      logger.info("Slice Updated By #{login}, job: #{@job.id}, file_name: #{helpers.job_upload_file_name(@job)}")
+      flash[:success] = "slice updated"
+      redirect_to view_slice_job_path(@job, error_type: error_type, offset: offset), status: :see_other
     rescue EncodingError, JSON::ParserError, BSON::Error => e
       # Mongo only stores UTF-8, so a record left with invalid bytes cannot be
       # saved, and the JSON of a record that is not text must be valid.
       # Surface it instead of returning a 500.
       flash[:danger] = "Error updating slice: #{e.message}"
-      redirect_to view_slice_job_path(@job, error_type: params[:error_type], offset: offset)
+      redirect_to view_slice_job_path(@job, error_type: params[:error_type], offset: offset), status: :see_other
     end
 
     def delete_line
@@ -213,19 +219,20 @@ module RocketJobMissionControl
       # Finds specific slice [Array]
       scope = @job.input.failed.where("exception.class_name" => error_type)
       slice = scope.order(_id: 1).limit(1).skip(offset).first
+      return failed_slice_gone unless slice
 
       # Deletes only the selected record, not every record equal to it.
       records = slice.to_a.dup
+      return failed_record_gone(slice, line_index, error_type, offset) unless record_index?(records, line_index)
+
       records.delete_at(line_index)
       slice.records = records
 
-      if slice.save
-        logger.info("Line Deleted By #{login}, job: #{@job.id}, file_name: #{helpers.job_upload_file_name(@job)}")
-        flash[:success] = "Record #{slice.first_record_number + line_index} removed from the slice."
-        redirect_to view_slice_job_path(@job, error_type: error_type, offset: offset), status: :see_other
-      else
-        flash[:danger] = "Error removing line."
-      end
+      # A slice has no validations, so it is saved, or raises.
+      slice.save!
+      logger.info("Line Deleted By #{login}, job: #{@job.id}, file_name: #{helpers.job_upload_file_name(@job)}")
+      flash[:success] = "Record #{slice.first_record_number + line_index} removed from the slice."
+      redirect_to view_slice_job_path(@job, error_type: error_type, offset: offset), status: :see_other
     end
 
     def exception
@@ -235,19 +242,21 @@ module RocketJobMissionControl
 
       if error_type.blank?
         flash[:warning] = t("job.failures.no_errors")
-        redirect_to(job_path(@job))
+        return redirect_to(job_path(@job))
       end
 
       scope = @job.input.failed.where("exception.class_name" => error_type)
       count = scope.count
       unless count.positive?
         flash[:warning] = t("job.failures.no_errors")
-        redirect_to(job_path(@job))
+        return redirect_to(job_path(@job))
       end
 
-      current_failure        = scope.order(_id: 1).limit(1).skip(offset).first
-      @failure_exception     = current_failure&.exception
-      @failure_record_number = current_failure&.current_record_number
+      current_failure = scope.order(_id: 1).limit(1).skip(offset).first
+      return failed_slice_gone unless current_failure
+
+      @failure_exception     = current_failure.exception
+      @failure_record_number = current_failure.current_record_number
 
       @pagination = {
         offset: offset,
@@ -256,6 +265,25 @@ module RocketJobMissionControl
     end
 
     private
+
+    # Redirects to the job's page when the failed slice that a page, link or form names is gone, such as after the
+    # job was retried in another tab.
+    def failed_slice_gone
+      flash[:warning] = t("job.failures.slice_gone")
+      redirect_to(job_path(@job), status: :see_other)
+    end
+
+    # Redirects to the failed slice when it does not hold the record that a link or form names, such as after the
+    # record was deleted in another tab.
+    def failed_record_gone(slice, line_index, error_type, offset)
+      flash[:warning] = t("job.failures.record_gone", record_number: slice.first_record_number + line_index)
+      redirect_to(view_slice_job_path(@job, error_type: error_type, offset: offset), status: :see_other)
+    end
+
+    # Whether the supplied index, from a link or form, is that of one of the supplied records of a slice.
+    def record_index?(records, line_index)
+      (0...records.size).cover?(line_index)
+    end
 
     def assign_job_values(target, hash)
       hash.each_pair do |attribute, value|

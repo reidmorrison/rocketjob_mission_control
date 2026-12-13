@@ -163,8 +163,7 @@ Remove items from this list as they are fixed. Fixed work is in the git history 
 
 1. The engine has not been verified against a Propshaft host app (see Front-end assets). Until it is, host apps on Rails 8+ add `sprockets-rails`.
 2. `base.css` still styles Bootstrap 3 classes that no markup uses: `navbar-default`, which holds the starfield banner, `btn-default`, `row-offcanvas`, `sidebar-offcanvas` and `panel-*`. So the header is a plain `bg-dark` bar without the banner.
-3. `JobsController#exception` calls `redirect_to` without returning, so a blank `error_type` with no failed slices redirects twice and raises `AbstractController::DoubleRenderError`.
-4. The full test suite fails for some seeds, such as `--seed=14463`, and passes when each failing file runs on its own: the system tests share MongoDB with the tests that run beside them in the same process.
+3. The full test suite fails for some seeds, such as `--seed=14463`, and passes when each failing file runs on its own: the system tests share MongoDB with the tests that run beside them in the same process.
 
 ## Conventions
 

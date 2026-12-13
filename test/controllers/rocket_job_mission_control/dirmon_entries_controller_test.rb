@@ -581,6 +581,14 @@ module RocketJobMissionControl
           entry
         end
 
+        it "shows its page with its properties" do
+          get :show, params: {id: unbuildable_entry.id}
+
+          assert_response :success
+          assert_select "td", "unbuildable/*.csv"
+          assert_select "td label", "Input Categories:"
+        end
+
         %i[edit copy].each do |action|
           it "shows its #{action} form with why its properties cannot be edited" do
             get action, params: {id: unbuildable_entry.id}

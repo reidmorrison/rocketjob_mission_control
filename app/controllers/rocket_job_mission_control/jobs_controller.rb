@@ -147,11 +147,11 @@ module RocketJobMissionControl
       return failed_slice_gone unless current_failure
 
       # Instance variables to share with the view and pagination.
-      @slice_id              = current_failure.id
-      @lines                 = current_failure.records
+      # The slice lists its records, and numbers them, see Sliced::Slice#to_a and #record_number_at.
+      @slice                 = current_failure
+      @lines                 = current_failure.to_a
       @failure_exception     = current_failure.exception
       @failure_record_number = current_failure.current_record_number
-      @first_record_number   = current_failure.first_record_number
       @view_slice_pagination = {
         record_number: current_failure.processing_record_number,
         offset:        @offset,
@@ -168,14 +168,14 @@ module RocketJobMissionControl
       current_failure = named_failed_slice(error_type)
       return failed_slice_gone unless current_failure
 
-      @lines = current_failure.records
+      # The slice lists its records, and numbers them, see #view_slice.
+      @lines = current_failure.to_a
       return failed_record_gone(current_failure, @line_index, error_type) unless record_index?(@lines, @line_index)
       return failed_record_changed(current_failure, @line_index, error_type) unless shown_record?(@lines[@line_index])
 
-      @slice_id            = current_failure.id
-      @slice_path          = failed_slice_path(current_failure, error_type)
-      @failure_exception   = current_failure.exception
-      @first_record_number = current_failure.first_record_number
+      @slice             = current_failure
+      @slice_path        = failed_slice_path(current_failure, error_type)
+      @failure_exception = current_failure.exception
     end
 
     def update_slice
@@ -191,7 +191,7 @@ module RocketJobMissionControl
       # The slice replaces only the edited record, converted from its text back into
       # a record of the same kind, see RecordEditor, and keeps its other records, and
       # what they hold besides, such as the header row of the rows of a file.
-      records = slice.records
+      records = slice.to_a
       return failed_record_gone(slice, line_index, error_type) unless record_index?(records, line_index)
       return failed_record_changed(slice, line_index, error_type) unless shown_record?(records[line_index])
 
@@ -222,16 +222,17 @@ module RocketJobMissionControl
 
       # The slice deletes only the selected record, not every record equal to it,
       # and keeps what its records hold besides, see #update_slice.
-      records = slice.records
+      records = slice.to_a
       return failed_record_gone(slice, line_index, error_type) unless record_index?(records, line_index)
       return failed_record_changed(slice, line_index, error_type) unless shown_record?(records[line_index])
 
+      record_number = slice.record_number_at(line_index)
       slice.delete_record(line_index)
 
       # A slice has no validations, so it is saved, or raises.
       slice.save!
       logger.info("Line Deleted By #{login}, job: #{@job.id}, file_name: #{helpers.job_upload_file_name(@job)}")
-      flash[:success] = "Record #{slice.first_record_number + line_index} removed from the slice."
+      flash[:success] = "Record #{record_number} removed from the slice."
       redirect_to failed_slice_path(slice, error_type), status: :see_other
     end
 
@@ -287,7 +288,7 @@ module RocketJobMissionControl
     # Redirects to the failed slice when it does not hold the record that a link or form names, such as one past its
     # last record after a record was deleted in another tab.
     def failed_record_gone(slice, line_index, error_type)
-      flash[:warning] = t("job.failures.record_gone", record_number: slice.first_record_number + line_index)
+      flash[:warning] = t("job.failures.record_gone", record_number: slice.record_number_at(line_index))
       redirect_to(failed_slice_path(slice, error_type), status: :see_other)
     end
 
@@ -295,7 +296,7 @@ module RocketJobMissionControl
     # #shown_record?, such as one edited in another tab, or one that took its place when a record before it was
     # deleted there.
     def failed_record_changed(slice, line_index, error_type)
-      flash[:warning] = t("job.failures.record_changed", record_number: slice.first_record_number + line_index)
+      flash[:warning] = t("job.failures.record_changed", record_number: slice.record_number_at(line_index))
       redirect_to(failed_slice_path(slice, error_type), status: :see_other)
     end
 

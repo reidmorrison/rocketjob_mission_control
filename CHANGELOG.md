@@ -35,6 +35,11 @@ Mission Control 8 goes with Rocket Job 8.
   holds the rows of, which Rocket Job 8 stores for an input category with a format, and is read by it when it is
   retried. Deleting a record before the record that failed leaves the slice on the record that failed, which it is
   retried from, rather than on the record after it.
+- The failed slice page lists the records of a slice that holds the rows of a file, which Rocket Job 8 stores
+  as an `IOStreams::Slice`, by asking the slice for them, and numbers each record as the slice numbers it, see
+  `Sliced::Slice#record_number_at`, so that a record keeps its number once a record before it is removed. The
+  page of a slice that failed after its last record, such as in an `after_slice` callback, no longer raises a
+  JavaScript error when it focuses the failed record, which the slice does not hold.
 - The job details page, and the log entry for an edited or deleted record of a failed slice, read the
   upload file name of a batch job from its input category, since Rocket Job 8 removes the
   `upload_file_name` of a batch job, an alias for that file name.

@@ -812,6 +812,22 @@ module RocketJobMissionControl
               copy.properties
             )
           end
+
+          it "is not saved when its form gives a schema that is not valid JSON" do
+            patch :replicate, params: {
+              id:                      batch_entry.id,
+              rocket_job_dirmon_entry: {
+                name:       "Copied",
+                pattern:    "copied/*.csv",
+                properties: {input_categories_attributes: {"0" => {name: "main", format: "psv", schema: "{ bad json"}}}
+              }
+            }
+
+            assert_response :unprocessable_content
+            assert_template :copy
+            assert_select "div.alert-danger div.message", /\Aproperties: Schema is not valid JSON/
+            assert_not RocketJob::DirmonEntry.where(name: "Copied").exists?
+          end
         end
 
         describe "of an enabled entry" do

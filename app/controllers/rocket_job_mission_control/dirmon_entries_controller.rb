@@ -109,7 +109,8 @@ module RocketJobMissionControl
         dirmon_entry_replicate.properties = DirmonSanitizer.update_properties(properties, sanitized, @dirmon_entry)
       end
 
-      if dirmon_entry_replicate.update(dirmon_params)
+      # The sanitizer adds an error, such as for a schema that is not valid JSON, to the entry that the form shows.
+      if @dirmon_entry.errors.empty? && dirmon_entry_replicate.update(dirmon_params)
         redirect_to(rocket_job_mission_control.dirmon_entry_path(dirmon_entry_replicate))
       else
         dirmon_params.each { |k, v| @dirmon_entry.send("#{k}=", v) }

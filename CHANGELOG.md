@@ -25,6 +25,8 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 - The Dirmon entry and Copy forms show each of their errors on its own line, as Rocket Job wrote it, rather than as
   a Ruby array such as `job_class_name: ["Job Foo must be defined ..."]`. The errors of the Dirmon entry and job
   forms are styled as an alert: their `alert-alert` class is not one of Bootstrap's.
+- A copy of a Dirmon entry whose form gives a value that is not valid, such as a schema that is not valid JSON, is
+  not saved, and the Copy form says why. It was saved without that value, and the error was never shown.
 
 ## [7.2.0] 2026-11-17
 

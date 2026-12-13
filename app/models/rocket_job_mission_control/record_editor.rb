@@ -16,9 +16,15 @@ module RocketJobMissionControl
     end
 
     # Returns [String] the digest of the record's text, see #to_text, which a link or form that names the record
-    # carries, so that the record can be checked to be the one that its page showed.
+    # carries, so that the record can be checked to be the one that its page showed. It is keyed by the application's
+    # secret, so that a digest in a url, such as in a web server's log, cannot be checked against guessed records.
     def digest(record)
-      Digest::SHA256.hexdigest(to_text(record))
+      OpenSSL::HMAC.hexdigest("SHA256", digest_key, to_text(record))
+    end
+
+    # Returns [String] the key of #digest, derived from the application's secret_key_base.
+    def digest_key
+      @digest_key ||= Rails.application.key_generator.generate_key("rocket_job_mission_control/record_digest")
     end
 
     # Returns [String] the record as the text to view on one line, see #to_text.

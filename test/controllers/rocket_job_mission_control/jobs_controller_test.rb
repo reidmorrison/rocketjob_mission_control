@@ -557,6 +557,12 @@ module RocketJobMissionControl
           assert_includes response.body, "records-failed"
         end
 
+        it "names the slice and the record in the Edit link of each record" do
+          digest = RecordEditor.digest(failed_slice.records.first)
+
+          assert_select "a[href*='slice_id=#{failed_slice.id}'][href*='record_digest=#{digest}']", "Edit"
+        end
+
         it "redirects to the job when the slice is gone" do
           get :view_slice, params: {id: failed_job.id, error_type: error_type, offset: "99"}
 
@@ -586,8 +592,20 @@ module RocketJobMissionControl
         let(:failed_slice) { failed_job.input.failed.order(_id: 1).first }
         let(:error_type)   { failed_slice.exception.class_name }
 
+        # Gets the edit page of the supplied record of the failed slice, as the slice's page showed it, or the supplied
+        # record.
+        def edit_record(line_index, shown_record = failed_slice.records[line_index])
+          get :edit_slice, params: {
+            id:            failed_job.id,
+            error_type:    error_type,
+            slice_id:      failed_slice.id,
+            line_index:    line_index.to_s,
+            record_digest: RecordEditor.digest(shown_record)
+          }
+        end
+
         before do
-          get :edit_slice, params: {id: failed_job.id, error_type: error_type, offset: "0", slice_id: failed_slice.id, line_index: "0"}
+          edit_record(0)
         end
 
         it "succeeds" do
@@ -613,7 +631,7 @@ module RocketJobMissionControl
         it "shows unprintable bytes as escapes in the text area" do
           failed_slice.records = ["null\x00byte"]
           failed_slice.save!
-          get :edit_slice, params: {id: failed_job.id, error_type: error_type, offset: "0", slice_id: failed_slice.id, line_index: "0"}
+          edit_record(0)
 
           assert_includes response.body, "null\\x00byte"
         end
@@ -631,23 +649,31 @@ module RocketJobMissionControl
         end
 
         it "redirects to the job when the slice is gone" do
-          get :edit_slice, params: {id: failed_job.id, error_type: error_type, offset: "0", slice_id: BSON::ObjectId.new, line_index: "0"}
+          get :edit_slice, params: {id: failed_job.id, error_type: error_type, slice_id: BSON::ObjectId.new, line_index: "0"}
 
           assert_redirected_to job_path(failed_job)
           assert_equal I18n.t("job.failures.slice_gone"), flash[:warning]
         end
 
         it "redirects to the slice when it no longer holds the record" do
-          get :edit_slice, params: {id: failed_job.id, error_type: error_type, offset: "0", slice_id: failed_slice.id, line_index: "1"}
+          edit_record(1)
 
           assert_redirected_to view_slice_job_path(failed_job, error_type: error_type, offset: 0)
           assert_equal I18n.t("job.failures.record_gone", record_number: failed_slice.first_record_number + 1), flash[:warning]
         end
 
+        it "redirects to the slice when its record is not the one that the slice's page showed" do
+          edit_record(0, "another record")
+
+          assert_response :see_other
+          assert_redirected_to view_slice_job_path(failed_job, error_type: error_type, offset: 0)
+          assert_equal I18n.t("job.failures.record_changed", record_number: failed_slice.first_record_number), flash[:warning]
+        end
+
         it "shows a record that is not text as Extended JSON" do
           failed_slice.records = [{"name" => "Jack", "count" => 1}]
           failed_slice.save!
-          get :edit_slice, params: {id: failed_job.id, error_type: error_type, offset: "0", slice_id: failed_slice.id, line_index: "0"}
+          edit_record(0)
 
           assert_includes response.body, "&quot;count&quot;: 1"
           assert_includes response.body, "This record is not text"
@@ -664,7 +690,6 @@ module RocketJobMissionControl
           params = {
             "job"           => {"record" => "1"},
             "error_type"    => error_type,
-            "offset"        => "0",
             "slice_id"      => first_failed_slice.id.to_s,
             "line_index"    => "0",
             "record_digest" => RecordEditor.digest(first_failed_slice.records.first),
@@ -686,7 +711,6 @@ module RocketJobMissionControl
           post :update_slice, params: {
             "job"           => {"record" => text},
             "error_type"    => slice.exception.class_name,
-            "offset"        => "0",
             "slice_id"      => slice.id.to_s,
             "line_index"    => line_index.to_s,
             "record_digest" => RecordEditor.digest(shown_record),
@@ -714,7 +738,8 @@ module RocketJobMissionControl
           slice = failed_slice_with([{"name" => "Jack"}])
           update_record(slice, 0, "{oops")
 
-          assert_response :redirect
+          assert_response :see_other
+          assert_redirected_to view_slice_job_path(failed_job, error_type: slice.exception.class_name, offset: 0)
           assert_predicate flash[:danger], :present?
           assert_equal [{"name" => "Jack"}], slice.records
         end
@@ -731,7 +756,6 @@ module RocketJobMissionControl
           post :update_slice, params: {
             "job"        => {"record" => "1"},
             "error_type" => error_type,
-            "offset"     => "0",
             "slice_id"   => BSON::ObjectId.new.to_s,
             "line_index" => "0",
             "id"         => failed_job.id.to_s
@@ -774,7 +798,8 @@ module RocketJobMissionControl
           # \xA3 unescapes to an invalid UTF-8 byte, which Mongo cannot store.
           update_record(slice, 0, "bad\\xA3byte")
 
-          assert_response :redirect
+          assert_response :see_other
+          assert_redirected_to view_slice_job_path(failed_job, error_type: slice.exception.class_name, offset: 0)
           assert_predicate flash[:danger], :present?
         end
       end
@@ -861,7 +886,6 @@ module RocketJobMissionControl
           patch :delete_line, params: {
             id:            failed_job.id,
             error_type:    error_type,
-            offset:        "0",
             slice_id:      first_failed_slice.id,
             line_index:    "0",
             record_digest: RecordEditor.digest(first_failed_slice.records.first)
@@ -877,7 +901,7 @@ module RocketJobMissionControl
         end
 
         it "redirects to the job when the slice is gone" do
-          patch :delete_line, params: {id: failed_job.id, error_type: error_type, offset: "0", slice_id: BSON::ObjectId.new, line_index: "0"}
+          patch :delete_line, params: {id: failed_job.id, error_type: error_type, slice_id: BSON::ObjectId.new, line_index: "0"}
 
           assert_response :see_other
           assert_redirected_to job_path(failed_job)
@@ -1105,11 +1129,10 @@ module RocketJobMissionControl
       end
 
       # Deletes the record of the supplied slice at the supplied index, as a page that showed the supplied record names it.
-      def delete_record(slice, line_index, shown_record, offset: 0)
+      def delete_record(slice, line_index, shown_record)
         patch :delete_line, params: {
           id:            failed_job.id,
           error_type:    slice.exception.class_name,
-          offset:        offset.to_s,
           slice_id:      slice.id,
           line_index:    line_index.to_s,
           record_digest: RecordEditor.digest(shown_record)
@@ -1157,16 +1180,19 @@ module RocketJobMissionControl
       end
 
       describe "PATCH #delete_line of a slice whose place among the failed slices changed" do
-        it "deletes the record from the slice that its page showed" do
-          first_slice, shown_slice, last_slice = failed_job.input.failed.order(_id: 1).to_a
+        it "deletes the record from the slice that its page showed, and returns to that slice's page" do
+          # Each slice fails with the same exception, so that they are all on the pages of one exception class.
+          first_slice, middle_slice, shown_slice = failed_job.input.failed.order(_id: 1).to_a
+          [first_slice, middle_slice].each { |slice| slice.set("exception.class_name" => shown_slice.exception.class_name) }
           shown_slice.records = %w[keep delete]
           shown_slice.save!
-          # The page showed the second failed slice, and the first is no longer failed, such as after it was retried.
+          # The page showed the third failed slice, and the first is no longer failed, such as after it was retried.
           first_slice.destroy
-          delete_record(shown_slice, 1, "delete", offset: 1)
+          delete_record(shown_slice, 1, "delete")
 
+          assert_redirected_to view_slice_job_path(failed_job, error_type: shown_slice.exception.class_name, offset: 1)
           assert_equal %w[keep], failed_job.input.find(shown_slice.id).records
-          assert_equal last_slice.records, failed_job.input.find(last_slice.id).records
+          assert_equal middle_slice.records, failed_job.input.find(middle_slice.id).records
         end
       end
     end

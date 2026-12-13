@@ -22,14 +22,14 @@
         <% end %>
       </p>
 
-      <% record_params = {offset: @offset, error_type: @failure_exception.class_name, slice_id: @slice_id, line_index: @line_index, record_digest: @record_digest} %>
+      <% record_params = {error_type: @failure_exception.class_name, slice_id: @slice_id, line_index: @line_index, record_digest: record_digest(record)} %>
       <%= form_for(:job, url: update_slice_job_path(@job, record_params), method: :patch) do |f| %>
         <%= f.text_area :record, value: escape_record(record), class: 'input_slices form-control', id: @line_index, rows: 20, wrap: "soft" %>
 
         <div id='submit'>
           <%= f.submit 'Save', class: 'btn btn-primary' %>
           <%= link_to 'Delete', delete_line_job_path(@job, record_params), data: {turbo_method: :patch, turbo_confirm: "Record #{@first_record_number + @line_index} will be deleted from the slice. Are you sure?"}, class: 'btn btn-danger' %>
-          <%= link_to 'Cancel', view_slice_job_path(@job, error_type: @failure_exception.class_name, offset: @offset), class: 'btn btn-secondary' %>
+          <%= link_to 'Cancel', @slice_path, class: 'btn btn-secondary' %>
         </div>
       <% end %>
     </div>

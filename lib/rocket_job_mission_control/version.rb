@@ -1,3 +1,3 @@
 module RocketJobMissionControl
-  VERSION = "7.3.0".freeze
+  VERSION = "8.0.0".freeze
 end

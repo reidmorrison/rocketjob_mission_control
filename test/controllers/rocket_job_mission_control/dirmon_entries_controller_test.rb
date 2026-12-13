@@ -310,14 +310,10 @@ module RocketJobMissionControl
               "region"            => "eu-west",
               "input_categories"  => [
                 {
-                  "name"            => "main",
-                  "format"          => "psv",
-                  "columns"         => %w[name age],
-                  "skip_unknown"    => true,
-                  "allowed_columns" => %w[name age],
-                  "header_cleanser" => "none",
-                  "file_name"       => "sftp://user:secret@example.com/in.csv",
-                  "slice_size"      => 10
+                  "name"       => "main",
+                  "format"     => "psv",
+                  "file_name"  => "sftp://user:secret@example.com/in.csv",
+                  "slice_size" => 10
                 }
               ],
               "output_categories" => [{"name" => "main", "format" => "json", "nils" => true}]
@@ -362,8 +358,6 @@ module RocketJobMissionControl
             properties = update_properties(form_properties)
             input      = properties["input_categories"].first
 
-            assert_equal [%w[name age], true, %w[name age], "none"],
-                         input.values_at("columns", "skip_unknown", "allowed_columns", "header_cleanser")
             assert_equal "sftp://user:secret@example.com/in.csv", input["file_name"]
             assert properties["output_categories"].first["nils"]
           end
@@ -392,7 +386,7 @@ module RocketJobMissionControl
 
             assert_not properties.key?("region")
             assert_not input.key?("slice_size")
-            assert_equal %w[name age], input["allowed_columns"]
+            assert_equal "sftp://user:secret@example.com/in.csv", input["file_name"]
           end
 
           it "removes a property that its form sets to the job class's default" do
@@ -404,7 +398,25 @@ module RocketJobMissionControl
             assert_equal({"name" => "main", "nils" => true}, properties["output_categories"].first)
           end
 
+          # As Rocket Job 7 saved them, which Rocket Job 8 no longer accepts.
+          def save_removed_options
+            properties = saved_properties.deep_dup
+            properties["input_categories"].first.merge!("allowed_columns" => %w[name age], "header_cleanser" => "none")
+            entry.properties = properties
+            entry.save!(validate: false)
+          end
+
+          it "shows why its options that Rocket Job 8 removed cannot be saved, until a schema replaces them" do
+            save_removed_options
+            patch :update, params: {id: entry.id, rocket_job_dirmon_entry: {name: "Renamed", properties: form_properties}}
+
+            assert_response :unprocessable_content
+            assert_includes response.body, "allowed_columns, header_cleanser were removed in Rocket Job v8"
+            assert_equal "Batch", entry.reload.name
+          end
+
           it "removes the options that a schema replaces when its form gives a category a schema" do
+            save_removed_options
             form_properties[:input_categories_attributes]["0"][:schema] = %({"fields": [{"name": "name"}]})
             properties = update_properties(form_properties)
             input      = properties["input_categories"].first
@@ -597,41 +609,33 @@ module RocketJobMissionControl
           end
         end
 
-        it "saves its other attributes, and keeps its properties" do
+        it "is not saved, and shows why, since Rocket Job checks its properties when it is saved" do
           patch :update, params: {id: unbuildable_entry.id, rocket_job_dirmon_entry: {name: "Renamed"}}
 
-          assert_redirected_to dirmon_entry_path(unbuildable_entry)
+          assert_response :unprocessable_content
+          assert_includes response.body, "Input category other"
           unbuildable_entry.reload
 
-          assert_equal "Renamed", unbuildable_entry.name
           assert_equal [{"name" => "other", "format" => "csv"}], unbuildable_entry.properties["input_categories"]
         end
       end
 
       describe "an input category that validates its lines without validate_rows" do
-        # Rocket Job reports the deprecated :hash mode of each job built from these properties while Ruby's deprecation
-        # warnings are on, as they are in tests.
-        before do
-          @deprecated          = Warning[:deprecated]
-          Warning[:deprecated] = false
-        end
-
-        after do
-          Warning[:deprecated] = @deprecated
-        end
-
         let :schema do
           {"fields" => [{"name" => "name"}]}
         end
 
-        # The deprecated :hash mode with a schema validates the lines, and Rocket Job 8 reads it as validate_rows: true.
+        # The :hash mode with a schema validates the lines, which Rocket Job 8 reads as validate_rows: true. It no longer
+        # accepts the mode, so the entry is saved as Rocket Job 7 saved it.
         let :hash_mode_entry do
-          RocketJob::DirmonEntry.create!(
+          entry = RocketJob::DirmonEntry.new(
             name:           "Hash mode",
             job_class_name: job_class_name,
             pattern:        "hash_mode/*.csv",
             properties:     {"input_categories" => [{"name" => "main", "mode" => "hash", "schema" => schema}]}
           )
+          entry.save!(validate: false)
+          entry
         end
 
         def update_validate_rows(value)
@@ -656,15 +660,18 @@ module RocketJobMissionControl
           assert_select "select[name$='[validate_rows]'] option[selected][value='true']"
         end
 
-        it "saves validate_rows as the form shows it" do
+        it "saves validate_rows as the form shows it, in place of the mode" do
           entry = update_validate_rows("true")
 
-          assert_same true, entry.properties["input_categories"].first["validate_rows"]
+          assert_equal({"name" => "main", "schema" => schema, "validate_rows" => true}, entry.properties["input_categories"].first)
           assert validates_rows?(entry)
         end
 
-        it "still validates them when validate_rows is left blank" do
-          assert validates_rows?(update_validate_rows(""))
+        it "leaves it to the job class when validate_rows is left blank" do
+          entry = update_validate_rows("")
+
+          assert_equal({"name" => "main", "schema" => schema}, entry.properties["input_categories"].first)
+          assert_not validates_rows?(entry)
         end
       end
 
@@ -826,7 +833,7 @@ module RocketJobMissionControl
               pattern:        "batch/*.csv",
               properties:     {
                 "region"           => "eu-west",
-                "input_categories" => [{"name" => "main", "format" => "psv", "allowed_columns" => %w[name age]}]
+                "input_categories" => [{"name" => "main", "format" => "psv", "slice_size" => 10}]
               }
             )
           end
@@ -845,7 +852,7 @@ module RocketJobMissionControl
             assert_equal(
               {
                 "region"           => "us-west",
-                "input_categories" => [{"name" => "main", "format" => "psv", "allowed_columns" => %w[name age]}]
+                "input_categories" => [{"name" => "main", "format" => "psv", "slice_size" => 10}]
               },
               copy.properties
             )

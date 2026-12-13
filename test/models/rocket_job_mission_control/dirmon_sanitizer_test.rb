@@ -32,31 +32,16 @@ class DirmonSanitizerTest < Minitest::Test
       end
     end
 
-    # A job class whose category validates the lines of a file without validate_rows. Rocket Job reports the deprecated
-    # :hash mode while Ruby's deprecation warnings are on, as they are in tests.
-    deprecated           = Warning[:deprecated]
-    Warning[:deprecated] = false
-    class HashModeJob < RocketJob::Job
+    # A job class whose input category validates the lines of each file that it uploads.
+    class ValidatingJob < RocketJob::Job
       include RocketJob::Batch
 
-      input_category format: :csv, mode: :hash, schema: {"fields" => [{"name" => "name"}]}
+      input_category format: :csv, validate_rows: true, schema: {"fields" => [{"name" => "name"}]}
 
       def perform(record)
         record
       end
     end
-
-    # A job class in the deprecated :hash mode without a schema, which validates the lines with the schema of an entry.
-    class HashModeWithoutSchemaJob < RocketJob::Job
-      include RocketJob::Batch
-
-      input_category format: :csv, mode: :hash
-
-      def perform(record)
-        record
-      end
-    end
-    Warning[:deprecated] = deprecated
 
     let :sample_job do
       SampleJob.new
@@ -79,7 +64,7 @@ class DirmonSanitizerTest < Minitest::Test
       {
         client_name:       "Jill",
         zip_code:          45_673,
-        input_categories:  [{name: "main", format: "json", slice_size: 100, skip_unknown: "false"}],
+        input_categories:  [{name: "main", format: "json", slice_size: 100}],
         output_categories: [{name: "errors", format: "json"}]
       }
     end
@@ -137,10 +122,9 @@ class DirmonSanitizerTest < Minitest::Test
       it "returns only different values" do
         default_category = sample_job.input_category
         properties       = {
-          name:         "main",
-          format:       "psv",
-          slice_size:   100,
-          skip_unknown: false
+          name:       "main",
+          format:     "psv",
+          slice_size: 100
         }
         updated_category = RocketJob::Category::Input.new(properties)
 
@@ -154,10 +138,9 @@ class DirmonSanitizerTest < Minitest::Test
       it "is empty with no changes" do
         default_category = sample_job.input_category
         properties       = {
-          name:         "main",
-          format:       "csv",
-          slice_size:   100,
-          skip_unknown: false
+          name:       "main",
+          format:     "csv",
+          slice_size: 100
         }
         updated_category = RocketJob::Category::Input.new(properties)
 
@@ -262,11 +245,11 @@ class DirmonSanitizerTest < Minitest::Test
       end
 
       describe "validate_rows" do
-        def updated_categories(saved, value, job_class: HashModeJob, schema: "")
+        def updated_categories(saved, value, job_class: ValidatingJob)
           entry     = RocketJob::DirmonEntry.new(name: "Test", job_class_name: job_class.name, pattern: "the_path",
                                                  properties: saved)
           # As the form posts it, with the format and schema, see dirmon_entries/_input_category_fields.html.erb.
-          posted    = {input_categories_attributes: {"0" => {name: "main", format: "csv", schema: schema, validate_rows: value}}}
+          posted    = {input_categories_attributes: {"0" => {name: "main", format: "csv", schema: "", validate_rows: value}}}
           sanitized = RocketJobMissionControl::DirmonSanitizer.sanitize_properties(posted, job_class, entry)
           RocketJobMissionControl::DirmonSanitizer.update_properties(posted, sanitized, entry)["input_categories"]
         end
@@ -275,22 +258,18 @@ class DirmonSanitizerTest < Minitest::Test
           assert_nil updated_categories({}, "true")
         end
 
-        it "keeps a true that the entry needs, since its own properties do not validate the lines" do
-          saved = {"input_categories" => [{"name" => "main", "mode" => "line"}]}
-
-          assert_equal [{"name" => "main", "mode" => "line", "validate_rows" => true}], updated_categories(saved, "true")
-        end
-
-        it "leaves out the true that the form shows when the job class validates the lines with the schema that it shows" do
-          schema = {"fields" => [{"name" => "name"}]}
-          saved  = {"input_categories" => [{"name" => "main", "schema" => schema}]}
-
-          assert_equal [{"name" => "main", "schema" => schema}],
-                       updated_categories(saved, "true", job_class: HashModeWithoutSchemaJob, schema: schema.to_json)
+        it "keeps a true that the job class does not set" do
+          assert_equal [{"name" => "main", "validate_rows" => true}], updated_categories({}, "true", job_class: SchemaJob)
         end
 
         it "keeps false" do
           assert_equal [{"name" => "main", "validate_rows" => false}], updated_categories({}, "false")
+        end
+
+        it "removes the mode that Rocket Job 7 saved, which validate_rows replaces" do
+          saved = {"input_categories" => [{"name" => "main", "mode" => "hash"}]}
+
+          assert_equal [{"name" => "main", "validate_rows" => true}], updated_categories(saved, "true", job_class: SchemaJob)
         end
       end
     end

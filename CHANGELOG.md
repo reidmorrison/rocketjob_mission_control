@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](http://semver.org/).
 
+## [Unreleased]
+
+Mission Control 8 goes with Rocket Job 8.
+
+### Breaking changes
+
+- The job and Dirmon entry pages no longer show the schema that Rocket Job 7 proposes to replace each
+  category's deprecated options, since Rocket Job 8 removes those options and `RocketJob::SchemaProposal`.
+  Upgrade to Mission Control 7.3 and Rocket Job 7.3 first, to see the proposals and apply them with
+  `bin/rails rocket_job:upgrade:apply`.
+
 ## [7.3.0] 2026-12-13
 
 Mission Control 7.3 goes with Rocket Job 7.3, which lists and makes the changes to the database that Rocket Job 8
@@ -85,6 +96,13 @@ Mission Control 7.2 goes with Rocket Job 7.2, which prepares an application for 
   entry saves that true only when the entry's own properties, such as a saved `mode: :hash`, are what
   validate the lines, rather than its job class. The `mode` is kept as it is saved. The job
   details page shows "Validate Rows" when an upload validates the lines, rather than the `mode`.
+
+### New features
+
+- The job and Dirmon entry pages show the schema that Rocket Job 7.2 proposes to replace each category's
+  deprecated options, which Rocket Job 8 removes: the settings that replace them, what to check before
+  applying them, or why they cannot be translated, see `RocketJob::SchemaProposal`. They are only shown
+  when there is one, and for a job only while it can still run, and change nothing.
 
 ### Security
 

@@ -828,6 +828,26 @@ module RocketJobMissionControl
             assert_select "div.alert-danger div.message", /\Aproperties: Schema is not valid JSON/
             assert_not RocketJob::DirmonEntry.where(name: "Copied").exists?
           end
+
+          it "shows the saved schema again when its form gives a schema that is not valid JSON" do
+            entry = RocketJob::DirmonEntry.create!(
+              name:           "With a schema",
+              job_class_name: job_class_name,
+              pattern:        "schema/*.csv",
+              properties:     {"input_categories" => [{"name" => "main", "schema" => {"fields" => [{"name" => "saved"}]}}]}
+            )
+            patch :replicate, params: {
+              id:                      entry.id,
+              rocket_job_dirmon_entry: {
+                name:       "Copied",
+                pattern:    "copied/*.csv",
+                properties: {input_categories_attributes: {"0" => {name: "main", schema: "{ bad json"}}}
+              }
+            }
+
+            assert_response :unprocessable_content
+            assert_select "textarea[name*='[input_categories_attributes]'][name$='[schema]']", /"saved"/
+          end
         end
 
         describe "of an enabled entry" do

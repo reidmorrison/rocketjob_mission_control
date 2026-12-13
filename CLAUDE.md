@@ -21,7 +21,7 @@ RJMC's `main` is the 7.3 line: it depends on Rocket Job 7.3 (`rocketjob ~> 7.3`)
 
 ## Commands
 
-Testing uses [Appraisal](https://github.com/thoughtbot/appraisal) to run against multiple Rails/Mongoid combinations (see `Appraisals`: rails_7.2, rails_8.0, rails_8.1). Gems install into the global gem list.
+Testing uses [Appraisal](https://github.com/thoughtbot/appraisal) to run against multiple Rails/Mongoid combinations (see `Appraisals`: rails_7.2, rails_8.0, rails_8.1, and rails_8.1_semantic_logger_6, which adds Semantic Logger 6 and Rails Semantic Logger 6). Gems install into the global gem list.
 
 ```bash
 bundle install
@@ -42,7 +42,7 @@ After changing gemspec/Gemfile dependencies (e.g. adding a gem), run `bundle upd
 
 Note: `bundle exec rake` with no `APPRAISAL_INITIALIZED`/`TRAVIS` env var runs `app:appraisal`, iterating every appraisal. Set `APPRAISAL_INITIALIZED=1` (or run inside `appraisal <name>`) to run the plain `test` task once.
 
-CI (`.github/workflows/ci.yml`) runs the same appraisals on GitHub Actions with a MongoDB service container: Rails 7.2 on Ruby 3.2, Rails 8.0 on Ruby 3.4, Rails 8.1 on Ruby 4.0. A lint job also runs `bundle exec rubocop --parallel` and `bundle exec bundle-audit check --update`, so run both before pushing. Dependabot (`.github/dependabot.yml`) proposes gem and GitHub Actions updates.
+CI (`.github/workflows/ci.yml`) runs the same appraisals on GitHub Actions with a MongoDB service container: Rails 7.2 on Ruby 3.2, Rails 8.0 on Ruby 3.4, Rails 8.1 on Ruby 4.0, and rails_8.1_semantic_logger_6 on Ruby 4.0. The test harness loads Rails Semantic Logger only in that appraisal. A lint job also runs `bundle exec rubocop --parallel` and `bundle exec bundle-audit check --update`, so run both before pushing. Dependabot (`.github/dependabot.yml`) proposes gem and GitHub Actions updates.
 
 ### Dummy app (`rjmc/`)
 

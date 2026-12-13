@@ -3,7 +3,7 @@
 All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](http://semver.org/).
 
-## Unreleased
+## [7.3.0] 2026-12-13
 
 ### Breaking changes
 
@@ -16,6 +16,8 @@ This project adheres to [Semantic Versioning](http://semver.org/).
   `bin/rails rocket_job:upgrade:apply ONLY=<id>` shows what it would change, and with `CONFIRM=true` makes the
   changes. They also name `bin/rails rocket_job:upgrade:check`, which lists everything to change before upgrading to
   Rocket Job 8. They said to apply each one by hand.
+- Runs on Semantic Logger 6 and Rails Semantic Logger 6, which Rocket Job 7.3 allows, as well as on 5. CI runs the
+  tests on their 6.0.0.beta1 releases, in the appraisal `rails_8.1_semantic_logger_6`.
 
 ### Fixes
 

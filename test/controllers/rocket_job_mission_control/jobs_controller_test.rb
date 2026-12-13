@@ -810,6 +810,51 @@ module RocketJobMissionControl
         end
       end
 
+      describe "a category's format options" do
+        let :csv_job do
+          job                               = CSVJob.new
+          job.input_category.format_options = {"col_sep" => "|"}
+          job.save!
+          job
+        end
+
+        def update_format_options(text)
+          patch :update, params: {
+            id:  csv_job.id,
+            job: {input_categories_attributes: {"0" => {name: "main", format_options: text}}}
+          }
+          csv_job.reload
+        end
+
+        it "are saved from their JSON" do
+          update_format_options(%({"col_sep": ";"}))
+
+          assert_equal({"col_sep" => ";"}, csv_job.input_category.format_options)
+        end
+
+        it "are cleared when they are left blank" do
+          update_format_options("")
+
+          assert_nil csv_job.input_category.format_options
+        end
+
+        it "are not saved when their JSON is not valid" do
+          update_format_options("{ bad json")
+
+          assert_response :unprocessable_content
+          assert_includes response.body, "Format options are not valid JSON"
+          assert_equal({"col_sep" => "|"}, csv_job.input_category.format_options)
+        end
+
+        it "are not saved when their JSON is not an object" do
+          update_format_options("[1]")
+
+          assert_response :unprocessable_content
+          assert_includes response.body, "Format options are not a JSON object."
+          assert_equal({"col_sep" => "|"}, csv_job.input_category.format_options)
+        end
+      end
+
       describe "a category's schema" do
         let(:schema) { {"fields" => [{"name" => "name"}, {"name" => "age", "type" => "integer"}]} }
 
@@ -875,17 +920,6 @@ module RocketJobMissionControl
           assert_template :edit
           assert_includes response.body, "Schema is not valid JSON"
           assert_equal schema, csv_job.input_category.schema
-        end
-
-        it "keeps the format options when their JSON is not valid" do
-          patch :update, params: {
-            id:  csv_job.id,
-            job: {input_categories_attributes: {"0" => {name: "main", format_options: "{ bad json"}}}
-          }
-
-          assert_response :unprocessable_content
-          assert_includes response.body, "Format options are not valid JSON"
-          assert_nil csv_job.reload.input_category.format_options
         end
 
         it "is not saved when it is not a valid schema" do

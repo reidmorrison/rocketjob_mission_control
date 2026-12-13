@@ -258,7 +258,12 @@ module RocketJobMissionControl
         end
 
         describe "with format options that are not valid JSON" do
+          let :saved_properties do
+            {"input_categories" => [{"name" => "main", "format" => "csv", "format_options" => {"col_sep" => "|"}}]}
+          end
+
           before do
+            existing_dirmon_entry.update!(properties: saved_properties)
             patch :update, params: {
               id:                      existing_dirmon_entry.id,
               rocket_job_dirmon_entry: {
@@ -276,7 +281,7 @@ module RocketJobMissionControl
           end
 
           it "keeps the saved properties" do
-            assert_empty existing_dirmon_entry.reload.properties
+            assert_equal saved_properties, existing_dirmon_entry.reload.properties
           end
         end
 
@@ -849,6 +854,28 @@ module RocketJobMissionControl
             assert_response :unprocessable_content
             assert_template :copy
             assert_select "div.alert-danger div.message", /\Aproperties: Schema is not valid JSON/
+            assert_not RocketJob::DirmonEntry.where(name: "Copied").exists?
+          end
+
+          it "shows the saved format options again when its form gives format options that are not valid JSON" do
+            entry = RocketJob::DirmonEntry.create!(
+              name:           "With format options",
+              job_class_name: job_class_name,
+              pattern:        "options/*.csv",
+              properties:     {"input_categories" => [{"name" => "main", "format_options" => {"col_sep" => "|"}}]}
+            )
+            patch :replicate, params: {
+              id:                      entry.id,
+              rocket_job_dirmon_entry: {
+                name:       "Copied",
+                pattern:    "copied/*.csv",
+                properties: {input_categories_attributes: {"0" => {name: "main", format_options: "{ bad json"}}}
+              }
+            }
+
+            assert_response :unprocessable_content
+            assert_select "div.alert-danger div.message", /\Aproperties: Format options are not valid JSON/
+            assert_select "input[name*='[input_categories_attributes]'][name$='[format_options]'][value=?]", '{"col_sep":"|"}'
             assert_not RocketJob::DirmonEntry.where(name: "Copied").exists?
           end
 

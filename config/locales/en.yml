@@ -59,6 +59,7 @@ en:
       failure: "Could not find job with id: %{id}!"
     action:
       confirm: "Are you sure you want to %{action} this job?"
+      not_allowed: "Could not %{action} the job while it is %{state}."
     failures:
       no_errors: 'No slice failures present.'
       slice_gone: 'That failed slice is no longer there. The job may have been retried.'

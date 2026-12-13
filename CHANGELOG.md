@@ -35,6 +35,8 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 - A Dirmon entry or copy whose job class is not a job, such as a job class name changed on the New form after it
   showed the properties of another class, or a class removed after the entry was saved, shows why it cannot be
   saved, rather than raising.
+- A job action that the job's state no longer allows, such as Pause on a page shown before the job completed, says
+  so on the job's page, rather than "Error loading jobs.".
 
 ## [7.2.0] 2026-11-17
 

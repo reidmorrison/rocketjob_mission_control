@@ -5,6 +5,9 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [7.3.0] 2026-12-13
 
+Mission Control 7.3 goes with Rocket Job 7.3, which lists and makes the changes to the database that Rocket Job 8
+needs, and runs on Semantic Logger 6 as well as 5.
+
 ### Breaking changes
 
 - Depend on `rocketjob` ~> 7.3.
@@ -16,8 +19,9 @@ This project adheres to [Semantic Versioning](http://semver.org/).
   `bin/rails rocket_job:upgrade:apply ONLY=<id>` shows what it would change, and with `CONFIRM=true` makes the
   changes. They also name `bin/rails rocket_job:upgrade:check`, which lists everything to change before upgrading to
   Rocket Job 8. They said to apply each one by hand.
-- Runs on Semantic Logger 6 and Rails Semantic Logger 6, which Rocket Job 7.3 allows, as well as on 5. CI runs the
-  tests on their 6.0.0.beta1 releases, in the appraisal `rails_8.1_semantic_logger_6`.
+- Runs on Semantic Logger 6 and Rails Semantic Logger 6, which Rocket Job 7.3 allows, as well as on 5. While they
+  are pre-releases, Bundler chooses them only when the Gemfile asks for them, such as with
+  `gem "rails_semantic_logger", "~> 6.0.0.beta1"`.
 
 ### Fixes
 
@@ -59,6 +63,10 @@ This project adheres to [Semantic Versioning](http://semver.org/).
   slices. Cancel returned to the first failed slice.
 - A job's own Time fields show in the application's time zone, and its Date fields show their date. Both showed the
   time in UTC that MongoDB stores, which for a date is midnight.
+
+### Internal
+
+- Run the tests on Semantic Logger 6 and Rails Semantic Logger 6, in the appraisal `rails_8.1_semantic_logger_6`.
 
 ## [7.2.0] 2026-11-17
 

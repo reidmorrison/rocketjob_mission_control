@@ -28,6 +28,13 @@ Mission Control 8 goes with Rocket Job 8.
   A saved `mode` of `:hash` or `:line` needs no change, since Rocket Job 8 reads it as `validate_rows`.
   Previously an entry was checked as it was saved before the form changed it.
 
+### New features
+
+- The job and Dirmon entry forms, and the job details page, show the `encoding` of the files of each input
+  and output category, such as `Windows-1252`, and what an upload does with characters that are not valid
+  in it, `invalid_characters`, which Rocket Job 8 adds. So a Dirmon entry can read the files of a partner
+  who sends Windows-1252 without changing the job.
+
 ### Fixes
 
 - Editing or deleting a record of a failed slice asks the slice to replace or remove it, see Rocket Job's

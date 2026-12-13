@@ -33,6 +33,10 @@
         <%= schema_text_area(f, output_category.schema) %>
       </div>
 
+      <div class="mb-3">
+        <%= f.label :encoding %>
+        <%= f.text_field(:encoding, value: output_category.encoding, class: "form-control", placeholder: "UTF-8, or the encoding to write the file in, such as ISO-8859-1") %>
+      </div>
     </div>
   </div>
 </div>

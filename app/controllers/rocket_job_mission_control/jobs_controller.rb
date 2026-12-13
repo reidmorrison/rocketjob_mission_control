@@ -392,8 +392,8 @@ module RocketJobMissionControl
     def job_params
       params.require(:job).permit(
         job_fields,
-        input_categories_attributes:  %i[id name format schema validate_rows slice_size],
-        output_categories_attributes: %i[id name format schema]
+        input_categories_attributes:  %i[id name format schema encoding invalid_characters validate_rows slice_size],
+        output_categories_attributes: %i[id name format schema encoding]
       )
     end
 

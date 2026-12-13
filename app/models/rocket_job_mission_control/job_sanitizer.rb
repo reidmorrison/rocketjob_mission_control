@@ -1,6 +1,6 @@
 module RocketJobMissionControl
   module JobSanitizer
-    CATEGORIES_FIELDS = %i[id name format schema validate_rows slice_size].freeze
+    CATEGORIES_FIELDS = %i[id name format schema encoding invalid_characters validate_rows slice_size].freeze
 
     # The category fields whose blank value means their default, nil, such as no `schema`, so that blanking them
     # clears a value that was set.

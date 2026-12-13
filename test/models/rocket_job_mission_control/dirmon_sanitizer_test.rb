@@ -129,7 +129,7 @@ class DirmonSanitizerTest < Minitest::Test
         assert_equal 0, dirmon_entry.errors.count
         expected = {
           input_categories:  [{encoding: "Windows-1252", invalid_characters: "raise"}],
-          output_categories: [{name: :errors, encoding: "ISO-8859-1"}]
+          output_categories: [{name: "errors", encoding: "ISO-8859-1"}]
         }
 
         assert_equal expected, cleansed[:properties]

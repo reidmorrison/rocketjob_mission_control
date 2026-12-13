@@ -253,11 +253,7 @@ module RocketJobMissionControl
           end
 
           it "alerts the user" do
-            if RocketJob::VERSION.to_f >= 3.5
-              assert_select "div.message", "job_class_name: [\"Job FakeAndBadJob must be defined and inherit from RocketJob::Job\"]"
-            else
-              assert_select "div.message", "job_class_name: [\"job_class_name must be defined and must be derived from RocketJob::Job\"]"
-            end
+            assert_select "div.alert-danger div.message", "job_class_name: Job FakeAndBadJob must be defined and inherit from RocketJob::Job"
           end
         end
 
@@ -483,6 +479,12 @@ module RocketJobMissionControl
 
             it "has errors on the entry" do
               assert_not assigns(:dirmon_entry).valid?
+            end
+
+            it "shows each error on its own line" do
+              assert_select "div.alert-danger div.message", "job_class_name: Job FakeAndBadJob must be defined and inherit from RocketJob::Job"
+              assert_select "div.alert-danger div.message", "pattern: can't be blank"
+              assert_not_includes response.body, "[&quot;"
             end
           end
         end

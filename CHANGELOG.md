@@ -22,6 +22,9 @@ This project adheres to [Semantic Versioning](http://semver.org/).
   errors. When its state did not allow it, such as an entry enabled in another tab, the message was sent with a 200,
   which Turbo ignores, so it only appeared on a later page, and did not say why. When the entry was not valid, such
   as one whose job class was removed, it raised.
+- The Dirmon entry form shows each of its errors on its own line, as Rocket Job wrote it, rather than as a Ruby array
+  such as `job_class_name: ["Job Foo must be defined ..."]`. The errors of the Dirmon entry and job forms are styled
+  as an alert: their `alert-alert` class is not one of Bootstrap's.
 
 ## [7.2.0] 2026-11-17
 

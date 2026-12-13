@@ -208,6 +208,12 @@ module RocketJobMissionControl
       RecordEditor.to_text(value)
     end
 
+    # Returns [String] the digest of a failed record, which a link or form that names the record carries, see
+    # RecordEditor.digest.
+    def record_digest(record)
+      RecordEditor.digest(record)
+    end
+
     # Read-only HTML for a failed record, with each unprintable/invalid byte
     # rendered as a highlighted `\xHH` token. Each highlight carries a hover
     # tooltip naming the byte, so an operator can see (in context) exactly which

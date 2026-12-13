@@ -40,8 +40,9 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 - Editing or deleting a failed record finds its slice by its id, and leaves the slice as it is when the record is not
   the one that its page showed, rather than changing whichever record took its place. A slice was found by its place
   among the failed slices, and a record by its place in the slice, so a page shown before a slice before it was
-  retried, or before a record before it was deleted in another tab, changed another record. The Cancel button of a
-  record's edit page returns to its slice, rather than to the first failed slice.
+  retried, or before a record before it was deleted in another tab, changed another record. Saving, deleting and
+  the Cancel button of a record's edit page return to its slice's page, wherever the slice now is among the failed
+  slices. Cancel returned to the first failed slice.
 
 ## [7.2.0] 2026-11-17
 

@@ -56,6 +56,10 @@ class RecordEditorTest < Minitest::Test
         assert_not_equal editor.digest({"name" => "Jack"}), editor.digest({"name" => "Jill"})
         assert_not_equal editor.digest("null\x00byte"), editor.digest("null\\x00byte")
       end
+
+      it "is keyed, so that it cannot be checked against a guessed record" do
+        assert_not_equal Digest::SHA256.hexdigest("Jack"), editor.digest("Jack")
+      end
     end
   end
 end

@@ -64,7 +64,7 @@ en:
       no_errors: 'No slice failures present.'
       slice_gone: 'That failed slice is no longer there. The job may have been retried.'
       record_gone: 'Record %{record_number} is no longer in the slice.'
-      record_changed: 'Record %{record_number} changed after the page showed it, so the slice was left as it is.'
+      record_changed: 'Record %{record_number} changed after the page showed it. Check it, then try again.'
 
   dirmon_entry:
     find:

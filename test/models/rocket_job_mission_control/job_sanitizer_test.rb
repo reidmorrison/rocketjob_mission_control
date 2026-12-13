@@ -190,6 +190,15 @@ class JobSanitizerTest < Minitest::Test
         assert_includes @job.errors.first.message, "Schema is not valid JSON"
       end
 
+      it "leaves out format options that are not valid JSON, and sets the error" do
+        properties = {"0" => {name: "main", format_options: "{ bad json"}}
+
+        assert_equal [{name: "main"}],
+                     RocketJobMissionControl::JobSanitizer.sanitize_categories(properties, RocketJob::Category::Input, true, @job)
+        assert_equal :properties, @job.errors.first.attribute
+        assert_includes @job.errors.first.message, "Format options are not valid JSON"
+      end
+
       it "converts each value by its field in the category class" do
         properties = {"0" => {name: "main", skip_unknown: "true", slice_size: "10"}}
 

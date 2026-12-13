@@ -42,7 +42,7 @@ After changing gemspec/Gemfile dependencies (e.g. adding a gem), run `bundle upd
 
 Note: `bundle exec rake` with no `APPRAISAL_INITIALIZED`/`TRAVIS` env var runs `app:appraisal`, iterating every appraisal. Set `APPRAISAL_INITIALIZED=1` (or run inside `appraisal <name>`) to run the plain `test` task once.
 
-CI (`.github/workflows/ci.yml`) runs the same appraisals on GitHub Actions with a MongoDB service container: Rails 7.2 on Ruby 3.2, Rails 8.0 on Ruby 3.4, Rails 8.1 on Ruby 4.0, and rails_8.1_semantic_logger_6 on Ruby 4.0. The test harness loads Rails Semantic Logger only in that appraisal. A lint job also runs `bundle exec rubocop --parallel` and `bundle exec bundle-audit check --update`, so run both before pushing. Dependabot (`.github/dependabot.yml`) proposes gem and GitHub Actions updates.
+CI (`.github/workflows/ci.yml`) runs the same appraisals on GitHub Actions with a MongoDB service container: Rails 7.2 on Ruby 3.3, Rails 8.0 on Ruby 3.4, Rails 8.1 on Ruby 4.0, and rails_8.1_semantic_logger_6 on Ruby 4.0. The test harness loads Rails Semantic Logger only in that appraisal. A lint job also runs `bundle exec rubocop --parallel` and `bundle exec bundle-audit check --update`, so run both before pushing. Dependabot (`.github/dependabot.yml`) proposes gem and GitHub Actions updates.
 
 ### Dummy app (`rjmc/`)
 
@@ -166,7 +166,7 @@ Remove items from this list as they are fixed. Fixed work is in the git history 
 
 ## Conventions
 
-- Ruby >= 3.2 required. RuboCop enforces trailing dot position, `lf` line endings, and table-aligned hashes; match the heavy column alignment already used throughout the codebase.
+- Ruby >= 3.3 required. RuboCop enforces trailing dot position, `lf` line endings, and table-aligned hashes; match the heavy column alignment already used throughout the codebase.
 - Tests are Minitest via `minispec-rails`; controller tests include the engine's route helpers and set `@routes = RocketJobMissionControl::Engine.routes`. `test/system/` holds Capybara system tests driven by Cuprite (`test/system_test_case.rb`), using the same vendored-Chrome binary as the manual headless-Chrome verification workflow above; they boot the dummy app for real and click through the UI, so they're the only tests that exercise the vendored JS (Turbo, DataTables, tom-select) end to end.
 - Gem version lives in `lib/rocket_job_mission_control/version.rb`.
 - An action link uses `data: {turbo_method:, turbo_confirm:}`, never `method:` or `data: {confirm:}`, which render `data-method` and `data-confirm`, rails-ujs attributes that Turbo ignores. Every redirect of the action it calls is a 303 (`status: :see_other`): when it succeeds, and when its record is not found or the role may not act on it. Turbo sends the link with `fetch` and its real verb, and a 301 or 302 keeps a PUT, PATCH or DELETE, so the redirect would reach the wrong action, such as `#update` instead of `#show`. A controller test that asserts `:see_other` catches a 302, unlike `assert_response :redirect`; a system test does not always, since Turbo reloads the page when the redirected request fails.

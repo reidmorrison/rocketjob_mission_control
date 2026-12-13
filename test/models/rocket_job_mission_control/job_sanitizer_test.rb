@@ -12,6 +12,11 @@ class JobSanitizerTest < Minitest::Test
     end
 
     describe ".sanitize" do
+      it "permits no properties without a job class" do
+        assert_empty RocketJobMissionControl::JobSanitizer.sanitize({string: "hello"}, nil, @job)
+        assert_empty RocketJobMissionControl::JobSanitizer.sanitize({string: "hello"}, String, @job)
+      end
+
       it "passes permissible fields" do
         properties = {
           string:  "hello",

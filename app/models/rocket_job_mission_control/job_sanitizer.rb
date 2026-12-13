@@ -23,7 +23,8 @@ module RocketJobMissionControl
     #     Parameters to extract the values from.
     #
     #   job_class [RocketJob::Job]
-    #     Job class from which the user editable fields and types will be retrieved.
+    #     Job class from which the user editable fields and types will be retrieved. Without one that has them, such as a
+    #     job class name that names no class, no properties are permitted, and the model's own validation says why.
     #
     #   target [ActiveModel::Base]
     #     Model to set the errors on.
@@ -34,6 +35,7 @@ module RocketJobMissionControl
     #     Default: true
     def self.sanitize(properties, job_class, target, nil_blank = true)
       permissible_params = {}
+      return permissible_params unless job_class.respond_to?(:user_editable_fields)
 
       job_class.user_editable_fields.each do |field_name|
         next unless (value = properties[field_name])

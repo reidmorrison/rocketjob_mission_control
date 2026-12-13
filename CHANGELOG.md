@@ -5,13 +5,17 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## Unreleased
 
-### Changes
+### Breaking changes
 
-- Requires Rocket Job 7.3, which lists what to change before upgrading to Rocket Job 8 with
-  `bin/rails rocket_job:upgrade:check`, and makes the changes that need no change of code with
-  `bin/rails rocket_job:upgrade:apply`. The proposed schemas of a job or Dirmon entry say how to apply them with that
-  task: `bin/rails rocket_job:upgrade:apply ONLY=<id>` shows the changes, and with `CONFIRM=true` makes them. They
-  said to apply each one by hand.
+- Depend on `rocketjob` ~> 7.3.
+
+### New features
+
+- The proposed schemas of a job or Dirmon entry say how to apply them with Rocket Job 7.3's
+  `bin/rails rocket_job:upgrade:apply`, which makes the changes that need no change of code:
+  `bin/rails rocket_job:upgrade:apply ONLY=<id>` shows what it would change, and with `CONFIRM=true` makes the
+  changes. They also name `bin/rails rocket_job:upgrade:check`, which lists everything to change before upgrading to
+  Rocket Job 8. They said to apply each one by hand.
 
 ### Fixes
 

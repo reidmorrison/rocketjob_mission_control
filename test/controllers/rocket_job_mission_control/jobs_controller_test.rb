@@ -1061,7 +1061,7 @@ module RocketJobMissionControl
           assert_select ".schema-proposals code", "bin/rails rocket_job:upgrade:check"
         end
 
-        it "says why the proposals of a job that has started are not applied" do
+        it "says why the proposals of a paused job are not applied" do
           job = CSVJob.new
           job.input_category.allowed_columns = %w[name age]
           job.save!

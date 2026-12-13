@@ -207,6 +207,28 @@ module RocketJobMissionControl
             end
           end
 
+          describe "without an error type" do
+            before do
+              get :exception, params: {id: failed_job.id}
+            end
+
+            it "redirects to job path" do
+              assert_redirected_to job_path(failed_job.id)
+            end
+
+            it "notifies the user" do
+              assert_equal I18n.t("job.failures.no_errors"), flash[:warning]
+            end
+          end
+
+          it "redirects to the job when the slice is gone" do
+            error_type = failed_job.input.failed.order(_id: 1).first.exception.class_name
+            get :exception, params: {id: failed_job.id, error_type: error_type, offset: "99"}
+
+            assert_redirected_to job_path(failed_job)
+            assert_equal I18n.t("job.failures.slice_gone"), flash[:warning]
+          end
+
           describe "with exception" do
             # Derive the error type from a real failed slice so the test does not
             # depend on which error class KaboomBatchJob raised for each slice.
@@ -486,6 +508,13 @@ module RocketJobMissionControl
           assert_includes response.body, "records-failed"
         end
 
+        it "redirects to the job when the slice is gone" do
+          get :view_slice, params: {id: failed_job.id, error_type: error_type, offset: "99"}
+
+          assert_redirected_to job_path(failed_job)
+          assert_equal I18n.t("job.failures.slice_gone"), flash[:warning]
+        end
+
         it "highlights unprintable bytes in a record" do
           failed_slice.records = ["null\x00byte"]
           failed_slice.save!
@@ -542,6 +571,20 @@ module RocketJobMissionControl
 
         it "confirms deletion with the record number" do
           assert_includes response.body, "Record #{failed_slice.first_record_number} will be deleted from the slice."
+        end
+
+        it "redirects to the job when the slice is gone" do
+          get :edit_slice, params: {id: failed_job.id, error_type: error_type, offset: "99", line_index: "0"}
+
+          assert_redirected_to job_path(failed_job)
+          assert_equal I18n.t("job.failures.slice_gone"), flash[:warning]
+        end
+
+        it "redirects to the slice when it no longer holds the record" do
+          get :edit_slice, params: {id: failed_job.id, error_type: error_type, offset: "0", line_index: "1"}
+
+          assert_redirected_to view_slice_job_path(failed_job, error_type: error_type, offset: 0)
+          assert_equal I18n.t("job.failures.record_gone", record_number: failed_slice.first_record_number + 1), flash[:warning]
         end
 
         it "shows a record that is not text as Extended JSON" do
@@ -613,6 +656,30 @@ module RocketJobMissionControl
 
         it "adds a flash success message" do
           assert_equal "slice updated", flash[:success]
+        end
+
+        it "redirects to the job when the slice is gone" do
+          post :update_slice, params: {
+            "job"        => {"record" => "1"},
+            "error_type" => error_type,
+            "offset"     => "99",
+            "line_index" => "0",
+            "id"         => failed_job.id.to_s
+          }
+
+          assert_response :see_other
+          assert_redirected_to job_path(failed_job)
+          assert_equal I18n.t("job.failures.slice_gone"), flash[:warning]
+        end
+
+        it "leaves the slice as it is when it no longer holds the record" do
+          slice = failed_slice_with(["only"])
+          update_record(slice, 1, "added")
+
+          assert_response :see_other
+          assert_redirected_to view_slice_job_path(failed_job, error_type: slice.exception.class_name, offset: 0)
+          assert_equal I18n.t("job.failures.record_gone", record_number: slice.first_record_number + 1), flash[:warning]
+          assert_equal ["only"], slice.records
         end
 
         it "unescapes submitted records back to their original bytes" do
@@ -728,6 +795,14 @@ module RocketJobMissionControl
 
         it "adds a flash success message" do
           assert_match(/removed from the slice/, flash[:success])
+        end
+
+        it "redirects to the job when the slice is gone" do
+          patch :delete_line, params: {id: failed_job.id, error_type: error_type, offset: "99", line_index: "0"}
+
+          assert_response :see_other
+          assert_redirected_to job_path(failed_job)
+          assert_equal I18n.t("job.failures.slice_gone"), flash[:warning]
         end
       end
 
@@ -902,6 +977,21 @@ module RocketJobMissionControl
           update_validate_rows("")
 
           assert_nil csv_job.input_category.validate_rows
+        end
+      end
+
+      describe "PATCH #delete_line of a record that the slice no longer holds" do
+        it "leaves the slice as it is" do
+          slice         = failed_job.input.failed.order(_id: 1).first
+          slice.records = %w[only]
+          slice.save!
+          error_type = slice.exception.class_name
+          patch :delete_line, params: {id: failed_job.id, error_type: error_type, offset: "0", line_index: "1"}
+
+          assert_response :see_other
+          assert_redirected_to view_slice_job_path(failed_job, error_type: error_type, offset: 0)
+          assert_equal I18n.t("job.failures.record_gone", record_number: slice.first_record_number + 1), flash[:warning]
+          assert_equal %w[only], failed_job.input.find(slice.id).records
         end
       end
 

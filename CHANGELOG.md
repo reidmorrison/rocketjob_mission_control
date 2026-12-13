@@ -13,6 +13,11 @@ This project adheres to [Semantic Versioning](http://semver.org/).
   redirected, such as back to the job's page, which reached the job's update.
 - The "Access not authorized." message of the server and Dirmon entry pages is styled as an alert: its flash key
   `alert` rendered the class `alert-alert`, which is not one of Bootstrap's.
+- The pages and actions of a failed slice redirect to the job, and say why, when the slice is gone, such as after
+  the job was retried in another tab, rather than raising. Saving or deleting a record that the slice no longer
+  holds leaves the slice as it is: saving one past the last record added it, and deleting one said that it was
+  removed.
+- A job's failures page without an exception class redirects once, rather than raising `DoubleRenderError`.
 
 ## [7.2.0] 2026-11-17
 

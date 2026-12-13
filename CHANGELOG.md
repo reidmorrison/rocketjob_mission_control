@@ -43,6 +43,8 @@ This project adheres to [Semantic Versioning](http://semver.org/).
   retried, or before a record before it was deleted in another tab, changed another record. Saving, deleting and
   the Cancel button of a record's edit page return to its slice's page, wherever the slice now is among the failed
   slices. Cancel returned to the first failed slice.
+- A job's own Time fields show in the application's time zone, and its Date fields show their date. Both showed the
+  time in UTC that MongoDB stores, which for a date is midnight.
 
 ## [7.2.0] 2026-11-17
 

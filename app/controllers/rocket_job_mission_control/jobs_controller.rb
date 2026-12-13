@@ -195,7 +195,15 @@ module RocketJobMissionControl
       return failed_record_gone(slice, line_index, error_type) unless record_index?(records, line_index)
       return failed_record_changed(slice, line_index, error_type) unless shown_record?(records[line_index])
 
-      slice.replace_record(line_index, RecordEditor.from_text(params.dig("job", "record"), records[line_index]))
+      record = RecordEditor.from_text(params.dig("job", "record"), records[line_index])
+      begin
+        slice.replace_record(line_index, record)
+      rescue ArgumentError => e
+        # The rows of a file only hold a row that their format reads, see
+        # IOStreams::Slice, such as a Hash for the :hash format, not text.
+        flash[:danger] = "Error updating slice: #{e.message}"
+        return redirect_to(failed_slice_path(slice, error_type), status: :see_other)
+      end
 
       # A slice has no validations, so it is saved, or raises.
       slice.save!

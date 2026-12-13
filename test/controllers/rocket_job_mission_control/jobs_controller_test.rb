@@ -570,17 +570,8 @@ module RocketJobMissionControl
           assert_equal I18n.t("job.failures.slice_gone"), flash[:warning]
         end
 
-        it "renders a slice that holds no failed record, such as one that failed after its last record" do
-          failed_slice.delete_record(0)
-          failed_slice.save!
-          get :view_slice, params: {id: failed_job.id, error_type: error_type, offset: "0"}
-
-          assert_response :success
-          assert_not_includes response.body, "records-failed"
-          assert_includes response.body, "if (failed) failed.focus();"
-        end
-
-        it "numbers the rows of a file as the slice numbers them, also after a record before them is removed" do
+        # Returns a job and its failed slice of the rows of a CSV file with three records.
+        def failed_csv_job_and_slice
           job = KaboomBatchJob.new
           job.input_category.format     = :csv
           job.input_category.slice_size = 3
@@ -594,7 +585,32 @@ module RocketJobMissionControl
           rescue ArgumentError
             # KaboomBatchJob fails each record, which fails its slice.
           end
-          slice = job.input.failed.first
+          [job, job.input.failed.first]
+        end
+
+        it "renders a slice that holds no records" do
+          failed_slice.delete_record(0)
+          failed_slice.save!
+          get :view_slice, params: {id: failed_job.id, error_type: error_type, offset: "0"}
+
+          assert_response :success
+          assert_not_includes response.body, "records-failed"
+          assert_includes response.body, "if (failed) failed.focus();"
+        end
+
+        it "renders a slice that failed after its last record" do
+          job, slice                 = failed_csv_job_and_slice
+          slice.processing_at_record = slice.record_number_at(slice.size - 1) + 1
+          slice.save!
+          get :view_slice, params: {id: job.id, error_type: slice.exception.class_name, offset: "0"}
+
+          assert_response :success
+          assert_select "td.records-line-number", count: 3
+          assert_select ".records-failed", 0
+        end
+
+        it "numbers the rows of a file as the slice numbers them, also after a record before them is removed" do
+          job, slice = failed_csv_job_and_slice
           slice.delete_record(0)
           slice.save!
           get :view_slice, params: {id: job.id, error_type: slice.exception.class_name, offset: "0"}
@@ -774,6 +790,16 @@ module RocketJobMissionControl
 
           assert_equal ["Jack,21", "Jill,22"], slice.records.rows
           assert_equal %w[name age], slice.records.header
+        end
+
+        it "reports a record that the rows of a file do not hold instead of raising" do
+          slice = failed_slice_with(IOStreams::Slice.new([{"name" => "Jack"}], format: :hash, record_number: 1))
+          update_record(slice, 0, %("abc"))
+
+          assert_response :see_other
+          assert_redirected_to view_slice_job_path(failed_job, error_type: slice.exception.class_name, offset: 0)
+          assert_includes flash[:danger], "Error updating slice:"
+          assert_equal [{"name" => "Jack"}], failed_job.input.find(slice.id).records.rows
         end
 
         it "reports JSON that is not valid instead of raising" do

@@ -257,6 +257,25 @@ module RocketJobMissionControl
           end
         end
 
+        describe "for an entry whose job class was removed" do
+          let(:saved_properties) { {"priority" => 42} }
+
+          before do
+            # Writes the job class without validating it, as when the class was removed after the entry was saved.
+            existing_dirmon_entry.set(job_class_name: "NoSuchJob", properties: saved_properties)
+            patch :update, params: {id: existing_dirmon_entry.id, rocket_job_dirmon_entry: {properties: {priority: "12"}}}
+          end
+
+          it "says why it cannot be saved" do
+            assert_response :unprocessable_content
+            assert_select "div.alert-danger div.message", "job_class_name: Job NoSuchJob must be defined and inherit from RocketJob::Job"
+          end
+
+          it "keeps the saved properties" do
+            assert_equal saved_properties, existing_dirmon_entry.reload.properties
+          end
+        end
+
         describe "with format options that are not valid JSON" do
           let :saved_properties do
             {"input_categories" => [{"name" => "main", "format" => "csv", "format_options" => {"col_sep" => "|"}}]}
@@ -509,20 +528,27 @@ module RocketJobMissionControl
               assert_not assigns(:dirmon_entry).valid?
             end
 
-            # Such as a job class name changed after the form showed the properties of another.
-            %w[FakeAndBadJob String].each do |name|
-              it "says why when it posts properties for #{name}, which is not a job class" do
-                post :create, params: {rocket_job_dirmon_entry: dirmon_params.merge(job_class_name: name, properties: {priority: "42"})}
-
-                assert_response :unprocessable_content
-                assert_select "div.alert-danger div.message", "job_class_name: Job #{name} must be defined and inherit from RocketJob::Job"
-              end
-            end
-
             it "shows each error on its own line" do
               assert_select "div.alert-danger div.message", "job_class_name: Job FakeAndBadJob must be defined and inherit from RocketJob::Job"
               assert_select "div.alert-danger div.message", "pattern: can't be blank"
               assert_not_includes response.body, "[&quot;"
+            end
+          end
+        end
+
+        # Such as a job class name changed after the form showed the properties of another.
+        %w[FakeAndBadJob String].each do |name|
+          describe "with properties for #{name}, which is not a job class" do
+            before do
+              post :create, params: {
+                rocket_job_dirmon_entry: {name: "Test", pattern: "test/*.csv", job_class_name: name, properties: {priority: "42"}}
+              }
+            end
+
+            it "says why it cannot be saved, and only that" do
+              assert_response :unprocessable_content
+              assert_select "div.alert-danger div.message", count: 1
+              assert_select "div.alert-danger div.message", "job_class_name: Job #{name} must be defined and inherit from RocketJob::Job"
             end
           end
         end

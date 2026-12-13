@@ -140,7 +140,7 @@ module RocketJobMissionControl
           fields_for(:category, category) { |f| encoding_select(f, :encoding, value) }
         end
 
-        it "suggests the common encodings, with a blank for UTF-8" do
+        it "suggests the common encodings, with a blank" do
           html = render_select(nil)
 
           assert_includes html, 'class="tom-select form-select"'

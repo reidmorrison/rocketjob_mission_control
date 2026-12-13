@@ -320,7 +320,7 @@ h3 { margin-top: 0; }
 
 .white-background { background-color: #fff; }
 
-/* Sidebar - cosmic deep-space rail matching the header. */
+/* Sidebar: a gunmetal rail, distinct from the near-black header. */
 #sidebar {
   padding: 0px;
   /* Was margin-top:5em + padding-top:15px. Use padding instead so the dark rail
@@ -389,7 +389,7 @@ h3 { margin-top: 0; }
 }
 
 @media screen and (max-width: 768px) {
-  #sidebar, #sidebar a, #sidebar-footer a { padding-left: 6px; }
+  #sidebar, #sidebar a { padding-left: 6px; }
 }
 
 /* Header Styles */

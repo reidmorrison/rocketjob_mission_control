@@ -108,9 +108,9 @@ module RocketJobMissionControl
     end
 
     # The name of the file that the job uploads, without any credentials, such as the password of an SFTP url that
-    # Dirmon archived the file to: the file name of a batch job's input category, see #job_category_file_name, or the
-    # job's own upload_file_name, such as an UploadFileJob's, see RocketJob.path_display_name. Returns nil when it has
-    # none.
+    # Dirmon archived the file to: for a batch job, the file name of its input category, which is where a batch job
+    # keeps the file that it uploads, see #job_category_file_name; otherwise the job's own upload_file_name, such as an
+    # UploadFileJob's, see RocketJob.path_display_name. Returns nil when it has none.
     def job_upload_file_name(job)
       if job.respond_to?(:input_category)
         category = job.input_category

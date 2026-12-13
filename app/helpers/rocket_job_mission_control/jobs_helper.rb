@@ -126,12 +126,17 @@ module RocketJobMissionControl
       schema.is_a?(Hash) ? render_json_tree(schema) : schema
     end
 
+    # The job's attributes that the job page shows in no other row, without credentials, see
+    # RocketJob::Plugins::Job::Model#display_attributes. A stored time is read by its field, as the job reads it, so
+    # that a Date field, which is stored as midnight UTC, shows its date rather than the evening before. A time shows
+    # in the application's time zone, as #job_time shows the job's other times.
     def job_custom_fields(job)
       attrs = job.display_attributes
       DISPLAYED_FIELDS.each { |key| attrs.delete(key) }
-      # Convert time zones for any custom time fields
-      attrs.keys { |key| attrs[key] = attrs[key].in_time_zone(Time.zone) if attrs[key].is_a?(Time) }
-      attrs
+      attrs.to_h do |key, value|
+        value = job.class.fields[key]&.demongoize(value) || value if value.is_a?(Time)
+        [key, value.acts_like?(:time) ? job_time(value) : value]
+      end
     end
 
     def job_states

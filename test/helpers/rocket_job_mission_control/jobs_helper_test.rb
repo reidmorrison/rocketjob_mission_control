@@ -4,6 +4,15 @@ module RocketJobMissionControl
   JobsHelper.include(RocketJobMissionControl::ApplicationHelper)
 
   class JobsHelperTest < ActionView::TestCase
+    # A job class with a Time and a Date field of its own.
+    class TimeFieldsJob < RocketJob::Job
+      field :reported_at, type: Time
+      field :due_on, type: Date
+
+      def perform
+      end
+    end
+
     describe JobsHelper do
       describe "#jobs_icon" do
         let :job do
@@ -119,6 +128,31 @@ module RocketJobMissionControl
 
           assert_equal "sftp://user:secret@sftp.example.org/uploads/source.csv", job.target_url
           assert_includes job.attributes.keys, "priority"
+        end
+
+        describe "of a job with time fields" do
+          let :job do
+            TimeFieldsJob.new(reported_at: Time.utc(2026, 12, 13, 18, 31), due_on: Date.new(2026, 12, 13))
+          end
+
+          it "shows a time in the application's time zone" do
+            Time.use_zone("Eastern Time (US & Canada)") do
+              reported_at = job_custom_fields(job)["reported_at"]
+
+              assert_equal Time.utc(2026, 12, 13, 18, 31), reported_at
+              assert_equal "EST", reported_at.zone
+            end
+          end
+
+          it "shows a date as its date, rather than as the evening before" do
+            Time.use_zone("Eastern Time (US & Canada)") do
+              due_on = job_custom_fields(job)["due_on"]
+
+              # As the job page shows it. Compared as a Date, ActiveSupport finds a time at midnight UTC equal to it.
+              assert_instance_of Date, due_on
+              assert_equal "2026-12-13", due_on.to_s
+            end
+          end
         end
       end
 

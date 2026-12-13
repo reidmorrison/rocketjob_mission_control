@@ -14,6 +14,13 @@ Mission Control 8 goes with Rocket Job 8.
   Upgrade to Mission Control 7.3 and Rocket Job 7.3 first, to see the proposals and apply them with
   `bin/rails rocket_job:upgrade:apply`.
 
+### Fixes
+
+- The job details page, and the log entry for an edited or deleted record of a failed slice, read the
+  upload file name of a batch job from its input category, since Rocket Job 8 removes the
+  `upload_file_name` of a batch job, an alias for that file name. Editing or deleting a record of a
+  batch job's failed slice raised `NoMethodError` on Rocket Job 8.
+
 ## [7.3.0] 2026-12-13
 
 Mission Control 7.3 goes with Rocket Job 7.3, which lists and makes the changes to the database that Rocket Job 8

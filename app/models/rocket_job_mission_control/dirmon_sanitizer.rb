@@ -108,12 +108,8 @@ module RocketJobMissionControl
     # supplied properties, see .update_properties. A saved category is found by its name, or is main without one, as a
     # job reads it, and is removed when it is left with only its name, since a job then has the job class's category.
     #
-    # A category with a schema cannot have the options that the schema replaces, such as an input category's
-    # `allowed_columns`, see RocketJob::Category::Input.deprecated_column_options. Those that the form does not show are
-    # removed, since they could not be changed otherwise, so that giving a category a schema replaces them.
-    #
-    # A validate_rows of true that the form shows for a category that its job class already validates is removed, see
-    # .remove_inherited_validate_rows.
+    # A category cannot keep the options that Rocket Job 8 removed once the form gives it what replaces them, see
+    # .remove_replaced_options. The form does not show them, so they could not be changed otherwise.
     def self.merge_category(properties, posted, changes, job_class)
       key        = posted.property.to_s
       categories = Array(properties[key]).dup
@@ -123,8 +119,7 @@ module RocketJobMissionControl
 
       fields = posted.fields.map(&:to_s)
       fields.each { |field| merge_property(category, change, field) }
-      remove_options_replaced_by_schema(category, posted, job_class)
-      remove_inherited_validate_rows(category, posted, job_class)
+      remove_replaced_options(category, posted, job_class)
 
       if (category.keys - ["name"]).empty?
         categories.delete_at(index) if index
@@ -136,42 +131,25 @@ module RocketJobMissionControl
       categories.empty? ? properties.delete(key) : properties[key] = categories
     end
 
-    # Removes the options that the schema of the supplied category replaces, see .merge_category: its own schema, or else
-    # the one that its job class gives it. The form shows none of them, so none of them can be changed otherwise.
-    def self.remove_options_replaced_by_schema(category, posted, job_class)
+    # Removes the options that Rocket Job 8 removed from the supplied category, see .merge_category, once it has what
+    # replaces them. Rocket Job says which of them the category sets, see RocketJob::Category::Base.removed_options:
+    # - Each one that a schema replaces, such as an input category's `allowed_columns`, when the category has a schema:
+    #   its own, or else the one that its job class gives it.
+    # - An input category's `mode`, when the form posts the `validate_rows` that replaces it, which it shows as Rocket
+    #   Job reads the saved `mode`, see ApplicationHelper#validate_rows_select.
+    def self.remove_replaced_options(category, posted, job_class)
+      removed  = posted.category_class.removed_options(category)
+      replaced = []
+      replaced << "mode" if removed.include?("mode") && posted.fields.include?(:validate_rows)
       schema = category["schema"].presence || job_class_category(job_class, posted)&.schema
-      return if schema.blank?
-
-      replaced = posted.category_class.deprecated_column_options(category.merge("schema" => schema))
-      category.except!(*(replaced - posted.fields.map(&:to_s)))
+      replaced.concat(removed - ["mode"]) if schema.present?
+      category.except!(*replaced)
     end
 
     # Returns [RocketJob::Category::Input|RocketJob::Category::Output] the category of a new job of the supplied class
     # that the supplied posted category changes, see JobSanitizer.posted_categories, or nil when it has none.
     def self.job_class_category(job_class, posted)
       job_class.new.public_send(posted.property).find { |category| category.name.to_s == posted.name }
-    end
-
-    # Removes the validate_rows of true that the form shows for an input category that validates its lines without it,
-    # see ApplicationHelper#validate_rows_select, when its job class with the fields that the form shows already
-    # validates them, such as a job class that defines the category in the deprecated :hash mode, so that the entry keeps
-    # following its job class. It is kept when the entry's own properties that the form does not show are what validate
-    # them, such as a saved :hash mode, or would stop it, such as a mode of their own.
-    def self.remove_inherited_validate_rows(category, posted, job_class)
-      return unless category["validate_rows"] == true && posted.fields.include?(:validate_rows)
-
-      without = category.except("validate_rows")
-      shown   = without.slice("name", *posted.fields.map(&:to_s))
-      return unless validates_rows?(job_class, posted, shown) && validates_rows?(job_class, posted, without)
-
-      category.delete("validate_rows")
-    end
-
-    # Returns [true|false] whether a job of the supplied class, built with the supplied properties of the posted input
-    # category, validates the lines of each file that it uploads, see RocketJob::Category::Input#upload_validates_rows?.
-    def self.validates_rows?(job_class, posted, category)
-      job = job_class.from_properties(posted.property.to_s => [category])
-      job.input_category(posted.name.to_sym).upload_validates_rows?
     end
 
     # Sets the supplied property to its change, or removes it when the form did not change it from the default.
@@ -183,7 +161,6 @@ module RocketJobMissionControl
       end
     end
 
-    private_class_method :merge_category, :remove_options_replaced_by_schema, :job_class_category,
-                         :remove_inherited_validate_rows, :validates_rows?, :merge_property
+    private_class_method :merge_category, :remove_replaced_options, :job_class_category, :merge_property
   end
 end

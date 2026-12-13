@@ -79,7 +79,7 @@ module RocketJobMissionControl
       sanitized_params[:properties] =
         DirmonSanitizer.update_properties(entry_params[:properties], sanitized_params[:properties], @dirmon_entry)
 
-      if @dirmon_entry.errors.empty? && @dirmon_entry.valid? && @dirmon_entry.update(sanitized_params)
+      if @dirmon_entry.errors.empty? && @dirmon_entry.update(sanitized_params)
         redirect_to(rocket_job_mission_control.dirmon_entry_path(@dirmon_entry))
       else
         render :edit, status: FORM_ERROR_STATUS

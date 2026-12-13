@@ -21,7 +21,7 @@ module RocketJobMissionControl
       it "shows why a category is not valid" do
         visit edit_job_path(job)
 
-        fill_in_schema(JSON.generate("fields" => [{"name" => "name", "type" => "time"}]))
+        fill_in_schema(JSON.generate("fields" => [{"name" => "name", "type" => "timestamp"}]))
         click_on "Save"
 
         assert_text "Failed to save the changes!"

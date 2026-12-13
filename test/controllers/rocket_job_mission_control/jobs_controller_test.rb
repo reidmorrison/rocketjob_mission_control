@@ -977,14 +977,14 @@ module RocketJobMissionControl
         end
 
         it "is not saved when it is not a valid schema" do
-          update_schema(JSON.generate("fields" => [{"name" => "name", "type" => "time"}]))
+          update_schema(JSON.generate("fields" => [{"name" => "name", "type" => "timestamp"}]))
 
           assert_template :edit
           assert_equal schema, csv_job.input_category.schema
         end
 
         it "shows why it is not valid in its category" do
-          update_schema(JSON.generate("fields" => [{"name" => "name", "type" => "time"}]))
+          update_schema(JSON.generate("fields" => [{"name" => "name", "type" => "timestamp"}]))
 
           assert_response :unprocessable_content
           assert_select ".card-body .alert-danger", /Schema is not valid/
@@ -1028,10 +1028,11 @@ module RocketJobMissionControl
           assert_select "select[name='job[input_categories_attributes][0][mode]']", 0
         end
 
-        it "is shown as true when the upload validates the rows without it" do
-          csv_job.input_category.mode   = :hash
+        it "is shown as true for a category that Rocket Job 7 saved in the :hash mode" do
           csv_job.input_category.schema = {"fields" => [{"name" => "name"}]}
           csv_job.save!
+          # Rocket Job 8 no longer has the mode, and reads a saved :hash mode as validate_rows: true.
+          RocketJob::Job.collection.update_one({_id: csv_job.id}, {"$set" => {"input_categories.0.mode" => "hash"}})
           get :edit, params: {id: csv_job.id}
 
           assert_select "select[name='job[input_categories_attributes][0][validate_rows]'] option[selected][value='true']"

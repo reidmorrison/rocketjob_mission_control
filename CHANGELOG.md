@@ -37,6 +37,11 @@ This project adheres to [Semantic Versioning](http://semver.org/).
   saved, rather than raising.
 - A job action that the job's state no longer allows, such as Pause on a page shown before the job completed, says
   so on the job's page, rather than "Error loading jobs.".
+- Editing or deleting a failed record finds its slice by its id, and leaves the slice as it is when the record is not
+  the one that its page showed, rather than changing whichever record took its place. A slice was found by its place
+  among the failed slices, and a record by its place in the slice, so a page shown before a slice before it was
+  retried, or before a record before it was deleted in another tab, changed another record. The Cancel button of a
+  record's edit page returns to its slice, rather than to the first failed slice.
 
 ## [7.2.0] 2026-11-17
 

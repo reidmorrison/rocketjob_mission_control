@@ -23,7 +23,8 @@
         <td><label>Archive Directory:</label></td>
         <td><%= @dirmon_entry.archive_directory_display_name %></td>
       </tr>
-      <% if (unavailable_at = @dirmon_entry.unavailable_at) %>
+      <%# Rocket Job keeps when the storage became unavailable after it stops scanning the entry, which it then no longer checks. %>
+      <% if @dirmon_entry.enabled? && (unavailable_at = @dirmon_entry.unavailable_at) %>
         <tr>
           <td><label>Storage Unavailable Since:</label></td>
           <td>

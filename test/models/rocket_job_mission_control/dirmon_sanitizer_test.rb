@@ -230,18 +230,15 @@ class DirmonSanitizerTest < Minitest::Test
                      properties["output_categories"]
       end
 
-      it "removes the options that the schema that the job class gives a category replaces" do
-        entry     = RocketJob::DirmonEntry.new(
-          name:           "Test",
-          job_class_name: SchemaJob.name,
-          pattern:        "the_path",
-          properties:     {"input_categories" => [{"name" => "main", "allowed_columns" => %w[name], "header_cleanser" => "none"}]}
-        )
+      it "keeps the options that Rocket Job 8 removed, even when the job class gives the category a schema" do
+        saved     = {"input_categories" => [{"name" => "main", "allowed_columns" => %w[name], "header_cleanser" => "none"}]}
+        entry     = RocketJob::DirmonEntry.new(name: "Test", job_class_name: SchemaJob.name, pattern: "the_path",
+                                               properties: saved.deep_dup)
         # As the form posts it, with the schema of the job class.
         posted    = {input_categories_attributes: {"0" => {name: "main", format: "csv", schema: SchemaJob::SCHEMA.to_json}}}
         sanitized = RocketJobMissionControl::DirmonSanitizer.sanitize_properties(posted, SchemaJob, entry)
 
-        assert_empty RocketJobMissionControl::DirmonSanitizer.update_properties(posted, sanitized, entry)
+        assert_equal saved, RocketJobMissionControl::DirmonSanitizer.update_properties(posted, sanitized, entry)
       end
 
       describe "validate_rows" do
@@ -266,10 +263,11 @@ class DirmonSanitizerTest < Minitest::Test
           assert_equal [{"name" => "main", "validate_rows" => false}], updated_categories({}, "false")
         end
 
-        it "removes the mode that Rocket Job 7 saved, which validate_rows replaces" do
-          saved = {"input_categories" => [{"name" => "main", "mode" => "hash"}]}
+        it "keeps a mode that Rocket Job 8 removed, so that Rocket Job says why the entry cannot be saved" do
+          saved = {"input_categories" => [{"name" => "main", "mode" => "array"}]}
 
-          assert_equal [{"name" => "main", "validate_rows" => true}], updated_categories(saved, "true", job_class: SchemaJob)
+          assert_equal [{"name" => "main", "mode" => "array", "validate_rows" => true}],
+                       updated_categories(saved, "true", job_class: SchemaJob)
         end
       end
     end

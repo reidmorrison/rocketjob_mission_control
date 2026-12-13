@@ -153,9 +153,10 @@ module RocketJobMissionControl
     private
 
     # Shows the entry again with why the supplied event did not change its state: the entry is not valid, such as one
-    # whose job class was removed, since Rocket Job checks an entry whenever it is saved, which its errors say; or else
-    # its state does not allow the event, such as enabling an entry that was enabled in another tab. Rendered with
-    # FORM_ERROR_STATUS, since Turbo ignores a 200 response to an action link, so the message would never appear.
+    # whose job class was removed, or one saved with an option that Rocket Job 8 removed, since Rocket Job checks an
+    # entry whenever it is saved, which its errors say; or else its state does not allow the event, such as enabling an
+    # entry that was enabled in another tab. Rendered with FORM_ERROR_STATUS, since Turbo ignores a 200 response to an
+    # action link, so the message would never appear.
     def state_not_changed(event)
       reason             = @dirmon_entry.errors.full_messages.to_sentence.presence ||
                            t("dirmon_entry.state", state: @dirmon_entry.state)

@@ -159,6 +159,32 @@ module RocketJobMissionControl
         end
       end
 
+      describe "changing the state of an entry whose properties Rocket Job 8 no longer accepts" do
+        def save_removed_option(state)
+          existing_dirmon_entry.state      = state
+          existing_dirmon_entry.properties = {"input_categories" => [{"name" => "main", "allowed_columns" => %w[name]}]}
+          existing_dirmon_entry.save!(validate: false)
+        end
+
+        it "shows why it cannot be enabled" do
+          save_removed_option(:disabled)
+          patch :enable, params: {id: existing_dirmon_entry.id}
+
+          assert_response :unprocessable_content
+          assert_includes flash[:danger], "allowed_columns was removed in Rocket Job v8"
+          assert_predicate existing_dirmon_entry.reload, :disabled?
+        end
+
+        it "shows why it cannot be disabled" do
+          save_removed_option(:enabled)
+          patch :disable, params: {id: existing_dirmon_entry.id}
+
+          assert_response :unprocessable_content
+          assert_includes flash[:danger], "allowed_columns was removed in Rocket Job v8"
+          assert_predicate existing_dirmon_entry.reload, :enabled?
+        end
+      end
+
       describe "GET #new" do
         let(:entry_params) { {} }
 
@@ -406,7 +432,7 @@ module RocketJobMissionControl
             entry.save!(validate: false)
           end
 
-          it "shows why its options that Rocket Job 8 removed cannot be saved, until a schema replaces them" do
+          it "shows why its options that Rocket Job 8 removed cannot be saved" do
             save_removed_options
             patch :update, params: {id: entry.id, rocket_job_dirmon_entry: {name: "Renamed", properties: form_properties}}
 
@@ -415,17 +441,15 @@ module RocketJobMissionControl
             assert_equal "Batch", entry.reload.name
           end
 
-          it "removes the options that a schema replaces when its form gives a category a schema" do
+          it "keeps the options that Rocket Job 8 removed when its form gives a category a schema" do
             save_removed_options
             form_properties[:input_categories_attributes]["0"][:schema] = %({"fields": [{"name": "name"}]})
-            properties = update_properties(form_properties)
-            input      = properties["input_categories"].first
+            patch :update, params: {id: entry.id, rocket_job_dirmon_entry: {properties: form_properties}}
 
-            assert_equal({"fields" => [{"name" => "name"}]}, input["schema"])
-            assert_not input.key?("allowed_columns")
-            assert_not input.key?("header_cleanser")
-            assert_equal "sftp://user:secret@example.com/in.csv", input["file_name"]
-            assert_predicate DataImportJob.from_properties(properties).input_category, :valid?
+            assert_response :unprocessable_content
+            assert_includes response.body, "allowed_columns, header_cleanser were removed in Rocket Job v8"
+            assert_equal [%w[name age], "none"],
+                         entry.reload.properties["input_categories"].first.values_at("allowed_columns", "header_cleanser")
           end
 
           it "keeps every property when its form posts none" do

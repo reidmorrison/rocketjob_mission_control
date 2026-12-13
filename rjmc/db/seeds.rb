@@ -175,7 +175,7 @@ pretend_running!(EmailBlastJob.new(priority: 40, subject: "In flight blast", seg
 # Completed batch job with collected output (destroy_on_complete = false).
 import = DataImportJob.new(region: "us-west")
 import.input_category.slice_size = 3
-import.output_category.columns   = %w[name age state]
+import.output_category.schema    = {"fields" => [{"name" => "name"}, {"name" => "age"}, {"name" => "state"}]}
 import.upload do |stream|
   stream << "name,age,state"
   %w[alice bob carol dave erin frank grace].each_with_index do |name, i|

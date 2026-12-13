@@ -51,7 +51,7 @@ module RocketJobMissionControl
         merge_property(properties, changes, name.to_s)
       end
       JobSanitizer.posted_categories(posted).each do |category|
-        merge_category(properties, category, changes, dirmon_entry.job_class)
+        merge_category(properties, category, changes)
       end
       properties
     end
@@ -108,9 +108,10 @@ module RocketJobMissionControl
     # supplied properties, see .update_properties. A saved category is found by its name, or is main without one, as a
     # job reads it, and is removed when it is left with only its name, since a job then has the job class's category.
     #
-    # A category cannot keep the options that Rocket Job 8 removed once the form gives it what replaces them, see
-    # .remove_replaced_options. The form does not show them, so they could not be changed otherwise.
-    def self.merge_category(properties, posted, changes, job_class)
+    # The options that Rocket Job 8 removed, which the form does not show, such as an input category's
+    # `allowed_columns`, are kept as they are saved, so that Rocket Job says why the entry cannot be saved, see
+    # RocketJob::Category::Base.removed_options_message.
+    def self.merge_category(properties, posted, changes)
       key        = posted.property.to_s
       categories = Array(properties[key]).dup
       change     = Array(changes[key]).find { |category| category["name"].to_s == posted.name } || {}
@@ -119,7 +120,6 @@ module RocketJobMissionControl
 
       fields = posted.fields.map(&:to_s)
       fields.each { |field| merge_property(category, change, field) }
-      remove_replaced_options(category, posted, job_class)
 
       if (category.keys - ["name"]).empty?
         categories.delete_at(index) if index
@@ -131,27 +131,6 @@ module RocketJobMissionControl
       categories.empty? ? properties.delete(key) : properties[key] = categories
     end
 
-    # Removes the options that Rocket Job 8 removed from the supplied category, see .merge_category, once it has what
-    # replaces them. Rocket Job says which of them the category sets, see RocketJob::Category::Base.removed_options:
-    # - Each one that a schema replaces, such as an input category's `allowed_columns`, when the category has a schema:
-    #   its own, or else the one that its job class gives it.
-    # - An input category's `mode`, when the form posts the `validate_rows` that replaces it, which it shows as Rocket
-    #   Job reads the saved `mode`, see ApplicationHelper#validate_rows_select.
-    def self.remove_replaced_options(category, posted, job_class)
-      removed  = posted.category_class.removed_options(category)
-      replaced = []
-      replaced << "mode" if removed.include?("mode") && posted.fields.include?(:validate_rows)
-      schema = category["schema"].presence || job_class_category(job_class, posted)&.schema
-      replaced.concat(removed - ["mode"]) if schema.present?
-      category.except!(*replaced)
-    end
-
-    # Returns [RocketJob::Category::Input|RocketJob::Category::Output] the category of a new job of the supplied class
-    # that the supplied posted category changes, see JobSanitizer.posted_categories, or nil when it has none.
-    def self.job_class_category(job_class, posted)
-      job_class.new.public_send(posted.property).find { |category| category.name.to_s == posted.name }
-    end
-
     # Sets the supplied property to its change, or removes it when the form did not change it from the default.
     def self.merge_property(properties, changes, key)
       if changes.key?(key)
@@ -161,6 +140,6 @@ module RocketJobMissionControl
       end
     end
 
-    private_class_method :merge_category, :remove_replaced_options, :job_class_category, :merge_property
+    private_class_method :merge_category, :merge_property
   end
 end

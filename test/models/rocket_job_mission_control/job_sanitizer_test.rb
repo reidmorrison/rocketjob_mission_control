@@ -131,8 +131,7 @@ class JobSanitizerTest < Minitest::Test
         }
         posted = RocketJobMissionControl::JobSanitizer.posted_categories(properties).collect(&:to_a)
 
-        assert_equal [[:input_categories, RocketJob::Category::Input, "main", %i[format]],
-                      [:output_categories, RocketJob::Category::Output, "errors", %i[schema]]], posted
+        assert_equal [[:input_categories, "main", %i[format]], [:output_categories, "errors", %i[schema]]], posted
       end
     end
 

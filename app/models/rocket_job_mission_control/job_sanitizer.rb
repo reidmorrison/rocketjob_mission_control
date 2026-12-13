@@ -14,8 +14,8 @@ module RocketJobMissionControl
     }.freeze
 
     # A category that a form posted, see .posted_categories: the property that holds it, such as :input_categories,
-    # its class, its name, and the names of its fields that the form posted.
-    PostedCategory = Struct.new(:property, :category_class, :name, :fields)
+    # its name, and the names of its fields that the form posted.
+    PostedCategory = Struct.new(:property, :name, :fields)
 
     # Returns [Hash] the permissible params for the specified job class, after sanitizing.
     # Parameters
@@ -86,12 +86,12 @@ module RocketJobMissionControl
     # the names of its fields that the form posted, see CATEGORIES_FIELDS, also those posted blank, which .sanitize can
     # leave out.
     def self.posted_categories(properties)
-      CATEGORY_PARAMS.flat_map do |property, (param, category_class)|
+      CATEGORY_PARAMS.flat_map do |property, (param, _)|
         next [] unless properties.key?(param)
 
         properties[param].each_pair.map do |_, category|
           fields = (CATEGORIES_FIELDS - %i[id name]).select { |key| category.key?(key) }
-          PostedCategory.new(property, category_class, (category[:name].presence || "main").to_s, fields)
+          PostedCategory.new(property, (category[:name].presence || "main").to_s, fields)
         end
       end
     end

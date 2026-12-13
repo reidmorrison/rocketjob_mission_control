@@ -32,6 +32,9 @@ This project adheres to [Semantic Versioning](http://semver.org/).
   that is not valid JSON is, rather than raising. So are format options whose JSON is not an object, such as `[1]`,
   which cleared the saved format options. Leaving a job's format options blank clears them, rather than keeping
   them.
+- A Dirmon entry or copy whose job class is not a job, such as a job class name changed on the New form after it
+  showed the properties of another class, or a class removed after the entry was saved, shows why it cannot be
+  saved, rather than raising.
 
 ## [7.2.0] 2026-11-17
 

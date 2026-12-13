@@ -29,7 +29,8 @@ module RocketJobMissionControl
     # Returns [Hash] the properties of the supplied Dirmon entry with the changes that its form posted, see
     # .diff_properties: each property that the form posted is set when it differs from the job class's default, and
     # removed otherwise, so that the job class decides it. Every other property is kept as it is saved, such as an
-    # input category's `allowed_columns` or `file_name`, since the form does not show it.
+    # input category's `allowed_columns` or `file_name`, since the form does not show it. Without a job class that has
+    # user editable fields, such as one that was removed, none are changed, and the entry's validation says why.
     #
     # Parameters
     #   posted [Hash]
@@ -42,7 +43,7 @@ module RocketJobMissionControl
     #     The entry whose properties the form shows, such as the one being edited or copied.
     def self.update_properties(posted, sanitized, dirmon_entry)
       properties = dirmon_entry.properties.to_h.deep_stringify_keys
-      return properties if posted.blank?
+      return properties if posted.blank? || !dirmon_entry.job_class.respond_to?(:user_editable_fields)
 
       changes = diff_properties(sanitized, dirmon_entry).deep_stringify_keys
       JobSanitizer.posted_fields(posted, dirmon_entry.job_class).each do |name|

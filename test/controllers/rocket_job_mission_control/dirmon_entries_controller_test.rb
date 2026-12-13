@@ -509,6 +509,16 @@ module RocketJobMissionControl
               assert_not assigns(:dirmon_entry).valid?
             end
 
+            # Such as a job class name changed after the form showed the properties of another.
+            %w[FakeAndBadJob String].each do |name|
+              it "says why when it posts properties for #{name}, which is not a job class" do
+                post :create, params: {rocket_job_dirmon_entry: dirmon_params.merge(job_class_name: name, properties: {priority: "42"})}
+
+                assert_response :unprocessable_content
+                assert_select "div.alert-danger div.message", "job_class_name: Job #{name} must be defined and inherit from RocketJob::Job"
+              end
+            end
+
             it "shows each error on its own line" do
               assert_select "div.alert-danger div.message", "job_class_name: Job FakeAndBadJob must be defined and inherit from RocketJob::Job"
               assert_select "div.alert-danger div.message", "pattern: can't be blank"
@@ -839,6 +849,19 @@ module RocketJobMissionControl
               },
               copy.properties
             )
+          end
+
+          it "is not saved when the job class of the entry was removed" do
+            # Writes the job class without validating it, as when the class was removed after the entry was saved.
+            batch_entry.set(job_class_name: "NoSuchJob")
+            patch :replicate, params: {
+              id:                      batch_entry.id,
+              rocket_job_dirmon_entry: {name: "Copied", pattern: "copied/*.csv", properties: {region: "us-west"}}
+            }
+
+            assert_response :unprocessable_content
+            assert_select "div.alert-danger div.message", "job_class_name: Job NoSuchJob must be defined and inherit from RocketJob::Job"
+            assert_not RocketJob::DirmonEntry.where(name: "Copied").exists?
           end
 
           it "is not saved when its form gives a schema that is not valid JSON" do

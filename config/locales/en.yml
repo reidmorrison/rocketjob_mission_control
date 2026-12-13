@@ -71,6 +71,7 @@ en:
       failure: "Error attempting to create."
     destroy:
       failure: "Error attempting to destroy Dirmon."
+    state: "The entry is %{state}."
     enable:
       failure: "Error attempting to enable Dirmon."
     disable:

@@ -5,6 +5,14 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## Unreleased
 
+### Changes
+
+- Requires Rocket Job 7.3, which lists what to change before upgrading to Rocket Job 8 with
+  `bin/rails rocket_job:upgrade:check`, and makes the changes that need no change of code with
+  `bin/rails rocket_job:upgrade:apply`. The proposed schemas of a job or Dirmon entry say how to apply them with that
+  task: `bin/rails rocket_job:upgrade:apply ONLY=<id>` shows the changes, and with `CONFIRM=true` makes them. They
+  said to apply each one by hand.
+
 ### Fixes
 
 - A job, server or Dirmon entry action redirects with a 303 when its record is not found, when the role may not act

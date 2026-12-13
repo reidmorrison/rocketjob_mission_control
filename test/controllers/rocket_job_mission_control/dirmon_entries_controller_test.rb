@@ -847,6 +847,12 @@ module RocketJobMissionControl
           it "carries the validation errors on the entry" do
             assert_predicate assigns(:dirmon_entry).errors, :present?
           end
+
+          it "shows each error on its own line" do
+            assert_select "div.alert-danger div.message", "job_class_name: Job FakeAndBadJob must be defined and inherit from RocketJob::Job"
+            assert_select "div.alert-danger div.message", "pattern: has already been taken"
+            assert_not_includes response.body, "[&quot;"
+          end
         end
       end
 

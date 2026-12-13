@@ -30,6 +30,11 @@ Mission Control 8 goes with Rocket Job 8.
 
 ### Fixes
 
+- Editing or deleting a record of a failed slice asks the slice to replace or remove it, see Rocket Job's
+  `Sliced::Slice#replace_record` and `#delete_record`, so that the slice keeps the header row of the file that it
+  holds the rows of, which Rocket Job 8 stores for an input category with a format, and is read by it when it is
+  retried. Deleting a record before the record that failed leaves the slice on the record that failed, which it is
+  retried from, rather than on the record after it.
 - The job details page, and the log entry for an edited or deleted record of a failed slice, read the
   upload file name of a batch job from its input category, since Rocket Job 8 removes the
   `upload_file_name` of a batch job, an alias for that file name.
@@ -189,9 +194,6 @@ category.
 
 ### Fixes
 
-- Editing or deleting a record of a failed slice keeps the header row of the file that the slice holds the rows
-  of, which Rocket Job 8 stores for an input category with a schema, so that the slice is read by it when it is
-  retried. Previously the slice was saved without it, and failed again when it was retried.
 - The job, new Dirmon entry, edit Dirmon entry and copy Dirmon entry forms show why they could not be
   saved. Previously Turbo Drive ignored the form that was rendered again, since it had a 200 status, so
   nothing appeared to happen. They are now rendered with 422.

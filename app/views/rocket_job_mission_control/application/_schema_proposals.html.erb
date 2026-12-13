@@ -19,8 +19,8 @@
         </p>
         <% if owner_id %>
           <p class="schema-proposals-apply">
-            <code>bin/rails rocket_job:upgrade:apply ONLY=<%= owner_id %></code> shows these changes, and
-            <code>bin/rails rocket_job:upgrade:apply CONFIRM=true ONLY=<%= owner_id %></code> makes them.
+            <code>bin/rails rocket_job:upgrade:apply ONLY=<%= owner_id %></code> shows what it would change, and
+            <code>bin/rails rocket_job:upgrade:apply CONFIRM=true ONLY=<%= owner_id %></code> makes the changes.
           </p>
         <% end %>
         <p>

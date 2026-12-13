@@ -7,7 +7,7 @@ module RocketJobMissionControl
     rescue_from AccessGranted::AccessDenied do |exception|
       raise exception if Rails.env.local?
 
-      redirect_back_or_to(servers_path, allow_other_host: false, alert: "Access not authorized.")
+      redirect_back_or_to(servers_path, allow_other_host: false, alert: "Access not authorized.", status: :see_other)
     end
 
     def index
@@ -137,7 +137,7 @@ module RocketJobMissionControl
 
       flash[:danger] = t("server.find.failure", id: params[:id])
 
-      redirect_to(servers_path)
+      redirect_to(servers_path, status: :see_other)
     end
 
     def show_sidebar

@@ -910,6 +910,28 @@ module RocketJobMissionControl
         end
       end
 
+      # Turbo sends an action link with its own verb, which fetch keeps across a 302, but not across a 303.
+      describe "a redirect from an action link" do
+        it "is a 303 for an entry that is not found" do
+          patch :enable, params: {id: 42}
+
+          assert_response :see_other
+          assert_redirected_to dirmon_entries_path
+        end
+
+        # The rescue only redirects outside of development and test.
+        it "is a 303 for a role that may not act on the entry" do
+          set_role(:operator)
+          Rails.stub(:env, ActiveSupport::EnvironmentInquirer.new("production")) do
+            delete :destroy, params: {id: existing_dirmon_entry.id}
+          end
+
+          assert_response :see_other
+          assert_redirected_to dirmon_entries_path
+          assert_equal "Access not authorized.", flash[:alert]
+        end
+      end
+
       describe "role base authentication control" do
         let(:dirmon_params) do
           {

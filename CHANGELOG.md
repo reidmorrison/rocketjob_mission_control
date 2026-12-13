@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](http://semver.org/).
 
+## Unreleased
+
+### Fixes
+
+- A job, server or Dirmon entry action redirects with a 303 when its record is not found, or when the role may not
+  act on it, so that Turbo follows the redirect with a GET. With a 302, Turbo sent the action link's PATCH or PUT
+  again to where it was redirected, such as back to the job's page, which reached the job's update.
+
 ## [7.2.0] 2026-11-17
 
 Mission Control 7.2 goes with Rocket Job 7.2, which prepares an application for Rocket Job 8.

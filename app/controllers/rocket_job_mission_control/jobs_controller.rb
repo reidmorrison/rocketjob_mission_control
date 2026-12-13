@@ -190,7 +190,9 @@ module RocketJobMissionControl
 
       # Replace only the edited record, converting its text back into a record
       # of the same kind, see RecordEditor. The other records are left as they are.
-      records = slice.to_a.dup
+      # A copy of the slice's own records keeps what they carry, such as the header
+      # row of the file that the rows of a slice of a file are read by.
+      records = slice.records.dup
       return failed_record_gone(slice, line_index, error_type) unless record_index?(records, line_index)
       return failed_record_changed(slice, line_index, error_type) unless shown_record?(records[line_index])
 
@@ -220,8 +222,9 @@ module RocketJobMissionControl
       slice = named_failed_slice(error_type)
       return failed_slice_gone unless slice
 
-      # Deletes only the selected record, not every record equal to it.
-      records = slice.to_a.dup
+      # Deletes only the selected record, not every record equal to it, from a copy
+      # of the slice's own records, which keeps what they carry, see #update_slice.
+      records = slice.records.dup
       return failed_record_gone(slice, line_index, error_type) unless record_index?(records, line_index)
       return failed_record_changed(slice, line_index, error_type) unless shown_record?(records[line_index])
 

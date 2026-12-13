@@ -11,9 +11,21 @@
 
     <div class="card-body">
       <% if changes %>
+        <%# Rocket Job's rocket_job:upgrade:apply applies the proposals that answer applicable?, all those of an owner at once. %>
+        <% owner_id = proposals.find(&:applicable?)&.owner_id %>
         <p>
           Rocket Job 8 removes the deprecated category options below. Rocket Job proposes these settings to replace
-          them. Review each one, read a recent file with it (<code>RocketJob::SchemaProposal#dry_run</code>), and apply it by hand.
+          them. Review each one, and read a recent file with it (<code>RocketJob::SchemaProposal#dry_run</code>).
+        </p>
+        <% if owner_id %>
+          <p class="schema-proposals-apply">
+            <code>bin/rails rocket_job:upgrade:apply ONLY=<%= owner_id %></code> shows these changes, and
+            <code>bin/rails rocket_job:upgrade:apply CONFIRM=true ONLY=<%= owner_id %></code> makes them.
+          </p>
+        <% end %>
+        <p>
+          <code>bin/rails rocket_job:upgrade:check</code> lists everything to change before upgrading to Rocket Job 8,
+          including the job classes whose code sets deprecated options: change those in their code.
         </p>
       <% end %>
 

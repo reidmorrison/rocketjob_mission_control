@@ -676,6 +676,7 @@ module RocketJobMissionControl
           assert_select ".schema-proposals h4", /Dirmon entry "Deprecated options"/
           assert_select ".schema-proposals td label", "Allowed Columns:"
           assert_select ".schema-proposals details summary", "What a schema reads differently"
+          assert_select ".schema-proposals-apply code", "bin/rails rocket_job:upgrade:apply CONFIRM=true ONLY=#{entry.id}"
         end
 
         it "shows why the categories could not be read" do
@@ -691,6 +692,7 @@ module RocketJobMissionControl
           assert_response :success
           assert_select ".schema-proposals .alert-warning", /Its categories could not be read/
           assert_select ".schema-proposals details", 0
+          assert_select ".schema-proposals-apply", 0
         end
       end
 

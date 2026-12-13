@@ -1,36 +1,20 @@
 <%# The schemas that Rocket Job proposes to replace the deprecated category options of a job or Dirmon entry. %>
 <% proposals = schema_proposals_of(owner) %>
 <% if proposals.present? %>
-  <%# A proposal without changes only says why, such as a job that has already uploaded its input. %>
-  <% changes = proposals.any? { |proposal| proposal.changes.present? } %>
   <div class="card schema-proposals">
     <div class="card-header">
-      <h3 class="h6 mb-0">Proposed Schema</h3>
+      <strong>Proposed Schema</strong>
     </div>
 
     <div class="card-body">
-      <% if changes %>
-        <%# Rocket Job's rocket_job:upgrade:apply applies the proposals that answer applicable?, all those of an owner at once. %>
-        <% owner_id = proposals.find(&:applicable?)&.owner_id %>
-        <p>
-          Rocket Job 8 removes the deprecated category options below. Rocket Job proposes these settings to replace
-          them. Review each one, and read a recent file with it (<code>RocketJob::SchemaProposal#dry_run</code>).
-        </p>
-        <% if owner_id %>
-          <p class="schema-proposals-apply">
-            <code>bin/rails rocket_job:upgrade:apply ONLY=<%= owner_id %></code> shows what it would change, and
-            <code>bin/rails rocket_job:upgrade:apply CONFIRM=true ONLY=<%= owner_id %></code> makes the changes.
-          </p>
-        <% end %>
-        <p>
-          <code>bin/rails rocket_job:upgrade:check</code> lists everything to change before upgrading to Rocket Job 8,
-          including the job classes whose code sets deprecated options: change those in their code.
-        </p>
-      <% end %>
+      <p>
+        Rocket Job 8 removes the deprecated category options below. Rocket Job proposes these settings to replace
+        them. Review each one, read a recent file with it (<code>RocketJob::SchemaProposal#dry_run</code>), and apply it by hand.
+      </p>
 
       <% proposals.each do |proposal| %>
         <div class="schema-proposal mb-3">
-          <h4 class="h6"><%= proposal.where %></h4>
+          <h6><%= proposal.where %></h6>
 
           <% if proposal.error %>
             <div class="alert alert-warning">Cannot translate: <%= proposal.error %></div>
@@ -70,16 +54,14 @@
         </div>
       <% end %>
 
-      <% if changes %>
-        <details>
-          <summary>What a schema reads differently</summary>
-          <ul>
-            <% RocketJob::SchemaProposal::FILE_CHECKS.each do |check| %>
-              <li><%= check %></li>
-            <% end %>
-          </ul>
-        </details>
-      <% end %>
+      <details>
+        <summary>What a schema reads differently</summary>
+        <ul>
+          <% RocketJob::SchemaProposal::FILE_CHECKS.each do |check| %>
+            <li><%= check %></li>
+          <% end %>
+        </ul>
+      </details>
     </div>
   </div>
 <% end %>

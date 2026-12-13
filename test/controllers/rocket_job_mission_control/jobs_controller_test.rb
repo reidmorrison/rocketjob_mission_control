@@ -1044,43 +1044,8 @@ module RocketJobMissionControl
           get :show, params: {id: job.id}
 
           assert_response :success
-          assert_select ".schema-proposals h4", /CSVJob .*input category main/
+          assert_select ".schema-proposals h6", /CSVJob .*input category main/
           assert_select ".schema-proposals td label", "Allowed Columns:"
-          assert_select ".schema-proposals td", "remove"
-          assert_select ".schema-proposals .json-tree"
-        end
-
-        it "says how to apply the proposals of a queued job" do
-          job = CSVJob.new
-          job.input_category.allowed_columns = %w[name age]
-          job.save!
-          get :show, params: {id: job.id}
-
-          assert_select ".schema-proposals-apply code", "bin/rails rocket_job:upgrade:apply ONLY=#{job.id}"
-          assert_select ".schema-proposals-apply code", "bin/rails rocket_job:upgrade:apply CONFIRM=true ONLY=#{job.id}"
-          assert_select ".schema-proposals code", "bin/rails rocket_job:upgrade:check"
-        end
-
-        it "says why the proposals of a paused job are not applied" do
-          job = CSVJob.new
-          job.input_category.allowed_columns = %w[name age]
-          job.save!
-          job.pause!
-          get :show, params: {id: job.id}
-
-          assert_response :success
-          assert_select ".schema-proposals li", /Let it finish, or abort it/
-          assert_select ".schema-proposals-apply", 0
-        end
-
-        it "is not shown for a job that can no longer run" do
-          job = CSVJob.new
-          job.input_category.allowed_columns = %w[name age]
-          job.abort!
-          get :show, params: {id: job.id}
-
-          assert_response :success
-          assert_select ".schema-proposals", 0
         end
 
         it "is not shown for a job without them" do

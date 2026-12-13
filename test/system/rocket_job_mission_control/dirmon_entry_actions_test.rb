@@ -29,7 +29,7 @@ module RocketJobMissionControl
 
         accept_confirm { click_on "Enable" }
 
-        assert_text "Error attempting to enable Dirmon."
+        assert_text "Error attempting to enable Dirmon. The entry is enabled."
       end
 
       it "disables an enabled entry" do

@@ -79,8 +79,8 @@ module RocketJobMissionControl
             assert_response :unprocessable_content
           end
 
-          it "alerts the user" do
-            assert_equal I18n.t("dirmon_entry.enable.failure"), flash[:danger]
+          it "says the entry's state" do
+            assert_equal "#{I18n.t('dirmon_entry.enable.failure')} #{I18n.t('dirmon_entry.state', state: 'enabled')}", flash[:danger]
           end
         end
 
@@ -131,8 +131,8 @@ module RocketJobMissionControl
             assert_response :unprocessable_content
           end
 
-          it "alerts the user" do
-            assert_equal I18n.t("dirmon_entry.disable.failure"), flash[:danger]
+          it "says the entry's state" do
+            assert_equal "#{I18n.t('dirmon_entry.disable.failure')} #{I18n.t('dirmon_entry.state', state: 'pending')}", flash[:danger]
           end
         end
 

@@ -18,9 +18,10 @@ This project adheres to [Semantic Versioning](http://semver.org/).
   holds leaves the slice as it is: saving one past the last record added it, and deleting one said that it was
   removed.
 - A job's failures page without an exception class redirects once, rather than raising `DoubleRenderError`.
-- Enabling or disabling a Dirmon entry that cannot be changed shows why on the entry's page. When its state did not
-  allow it, such as an entry enabled in another tab, the message was sent with a 200, which Turbo ignores, so it
-  only appeared on a later page. When the entry was not valid, such as one whose job class was removed, it raised.
+- Enabling or disabling a Dirmon entry that cannot be changed shows why on the entry's page: its state, or its
+  errors. When its state did not allow it, such as an entry enabled in another tab, the message was sent with a 200,
+  which Turbo ignores, so it only appeared on a later page, and did not say why. When the entry was not valid, such
+  as one whose job class was removed, it raised.
 
 ## [7.2.0] 2026-11-17
 

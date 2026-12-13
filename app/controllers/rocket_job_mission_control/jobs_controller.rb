@@ -5,6 +5,8 @@ module RocketJobMissionControl
     before_action :show_sidebar
 
     rescue_from StandardError, with: :error_occurred
+    # Declared after StandardError, so that it takes precedence.
+    rescue_from AASM::InvalidTransition, with: :action_not_allowed
 
     def index
       jobs            = RocketJob::Job.all.only(JobsDatatable::ALL_FIELDS)
@@ -265,6 +267,13 @@ module RocketJobMissionControl
     end
 
     private
+
+    # Redirects to the job's page when its state does not allow the action, since the page that offered the action
+    # was shown before the job changed state, such as Pause on a job that has since completed.
+    def action_not_allowed(exception)
+      flash[:warning] = t("job.action.not_allowed", action: exception.event_name, state: exception.originating_state)
+      redirect_to(job_path(@job), status: :see_other)
+    end
 
     # Redirects to the job's page when the failed slice that a page, link or form names is gone, such as after the
     # job was retried in another tab.

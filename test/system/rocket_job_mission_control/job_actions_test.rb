@@ -67,6 +67,17 @@ module RocketJobMissionControl
         assert_equal :aborted, job.reload.state
       end
 
+      it "says why when the job changed state after its page was shown" do
+        job.start!
+        visit job_path(job)
+        job.abort!
+
+        accept_confirm { click_on "Pause" }
+
+        assert_text "Could not pause the job while it is aborted."
+        assert_equal :aborted, job.reload.state
+      end
+
       it "runs a scheduled job now" do
         scheduled_job = RocketJob::Jobs::SimpleJob.create!(run_at: 2.days.from_now)
         visit job_path(scheduled_job)

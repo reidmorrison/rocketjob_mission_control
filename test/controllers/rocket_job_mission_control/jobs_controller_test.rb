@@ -416,6 +416,31 @@ module RocketJobMissionControl
         end
       end
 
+      # A page shown before the job changed state offers an action that the job no longer allows.
+      describe "an action that the job's state does not allow" do
+        {pause: :completed, resume: :running, abort: :completed, retry: :running, fail: :aborted}.each_pair do |action, state|
+          it "says why for #{action} on a #{state} job" do
+            stale_job = PausableJob.create!(state: state, started_at: Time.now)
+            patch action, params: {id: stale_job.id}
+
+            assert_response :see_other
+            assert_redirected_to job_path(stale_job)
+            assert_equal "Could not #{action} the job while it is #{state}.", flash[:warning]
+            assert_equal state, stale_job.reload.state
+          end
+        end
+
+        it "says why for pause on a running job that cannot be paused" do
+          job.start!
+          patch :pause, params: {id: job.id}
+
+          assert_response :see_other
+          assert_redirected_to job_path(job)
+          assert_equal "Could not pause the job while it is running.", flash[:warning]
+          assert_equal :running, job.reload.state
+        end
+      end
+
       describe "role base authentication control" do
         %i[index aborted completed failed paused queued running scheduled].each do |method|
           it "#{method} has read access as default" do

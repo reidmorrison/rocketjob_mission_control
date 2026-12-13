@@ -94,7 +94,8 @@ module RocketJobMissionControl
     end
 
     # Returns the select for the encoding of the text in a file, which suggests the common encodings, and takes any
-    # other that is typed in, see tom_select_init.js. Blank is UTF-8, or the format's own encoding.
+    # other that is typed in, see tom_select_init.js. What a blank encoding means is up to the attribute's owner, such
+    # as RocketJob::Category::Base#encoding.
     def encoding_select(f, attribute, value)
       options = value.blank? || SUGGESTED_ENCODINGS.include?(value) ? SUGGESTED_ENCODINGS : [value, *SUGGESTED_ENCODINGS]
       f.select(attribute, options, {include_blank: true, selected: value}, {class: "tom-select form-select"})

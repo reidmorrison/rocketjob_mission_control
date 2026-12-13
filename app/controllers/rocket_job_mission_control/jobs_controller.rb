@@ -5,8 +5,9 @@ module RocketJobMissionControl
     before_action :show_sidebar
 
     rescue_from StandardError, with: :error_occurred
-    # Declared after StandardError, so that it takes precedence.
-    rescue_from AASM::InvalidTransition, with: :action_not_allowed
+    # Declared after StandardError, so that it takes precedence. Named as a String, since Rocket Job only loads AASM
+    # with its state machine classes, such as its jobs, which this controller can be loaded before.
+    rescue_from "AASM::InvalidTransition", with: :action_not_allowed
 
     def index
       jobs            = RocketJob::Job.all.only(JobsDatatable::ALL_FIELDS)
@@ -269,8 +270,12 @@ module RocketJobMissionControl
     private
 
     # Redirects to the job's page when its state does not allow the action, since the page that offered the action
-    # was shown before the job changed state, such as Pause on a job that has since completed.
+    # was shown before the job changed state, such as Pause on a job that has since completed. Each action fires the
+    # event of its own name. Any other event that is refused, such as one that a callback of the job fires on another
+    # job, is an error.
     def action_not_allowed(exception)
+      return error_occurred(exception) unless exception.object.equal?(@job) && exception.event_name.to_s == action_name
+
       flash[:warning] = t("job.action.not_allowed", action: exception.event_name, state: exception.originating_state)
       redirect_to(job_path(@job), status: :see_other)
     end

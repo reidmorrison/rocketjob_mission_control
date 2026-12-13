@@ -877,6 +877,17 @@ module RocketJobMissionControl
           assert_equal schema, csv_job.input_category.schema
         end
 
+        it "keeps the format options when their JSON is not valid" do
+          patch :update, params: {
+            id:  csv_job.id,
+            job: {input_categories_attributes: {"0" => {name: "main", format_options: "{ bad json"}}}
+          }
+
+          assert_response :unprocessable_content
+          assert_includes response.body, "Format options are not valid JSON"
+          assert_nil csv_job.reload.input_category.format_options
+        end
+
         it "is not saved when it is not a valid schema" do
           update_schema(JSON.generate("fields" => [{"name" => "name", "type" => "time"}]))
 

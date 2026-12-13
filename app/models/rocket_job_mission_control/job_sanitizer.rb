@@ -95,7 +95,7 @@ module RocketJobMissionControl
 
     # Returns [Array<Hash>] the permissible properties of each category of the supplied category class, see .sanitize
     # for `nil_blank`, which only applies to the CLEARABLE_CATEGORY_FIELDS, and `target`, which gets the error of a
-    # schema that is not valid JSON.
+    # schema or of format options that are not valid JSON.
     #
     # Each value is converted by its field in the category class, such as a Boolean or an Integer rather than the text
     # that the form posts, since a Dirmon entry saves its properties as they are given.
@@ -115,8 +115,11 @@ module RocketJobMissionControl
             next
           end
 
-          value = JSON.parse(value) if key == :format_options
-          if key == :schema
+          case key
+          when :format_options
+            value = sanitize_format_options(value, target)
+            next if value.nil?
+          when :schema
             value = sanitize_schema(value, target)
             next if value.nil?
           end
@@ -140,6 +143,17 @@ module RocketJobMissionControl
       JSON.parse(text)
     rescue JSON::ParserError => e
       target&.errors&.add(:properties, "Schema is not valid JSON: #{e.message}")
+      nil
+    end
+
+    # Returns [Hash] the format options of a category as its form gives them, the JSON of a Hash, see
+    # RocketJob::Category::Base#format_options.
+    # Returns nil, and adds the error to the supplied target, when the JSON is not valid, so that the format options
+    # are not changed.
+    def self.sanitize_format_options(value, target)
+      JSON.parse(value)
+    rescue JSON::ParserError => e
+      target&.errors&.add(:properties, "Format options are not valid JSON: #{e.message}")
       nil
     end
   end

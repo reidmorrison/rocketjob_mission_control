@@ -257,6 +257,29 @@ module RocketJobMissionControl
           end
         end
 
+        describe "with format options that are not valid JSON" do
+          before do
+            patch :update, params: {
+              id:                      existing_dirmon_entry.id,
+              rocket_job_dirmon_entry: {
+                properties: {input_categories_attributes: {"0" => {name: "main", format: "csv", format_options: "{ bad json"}}}
+              }
+            }
+          end
+
+          it "renders the edit template" do
+            assert_response :unprocessable_content
+          end
+
+          it "says why" do
+            assert_select "div.alert-danger div.message", /\Aproperties: Format options are not valid JSON/
+          end
+
+          it "keeps the saved properties" do
+            assert_empty existing_dirmon_entry.reload.properties
+          end
+        end
+
         describe "for a batch job" do
           let :saved_properties do
             {

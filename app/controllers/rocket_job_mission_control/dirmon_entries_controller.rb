@@ -106,10 +106,14 @@ module RocketJobMissionControl
 
       if (properties = params[:rocket_job_dirmon_entry][:properties])
         sanitized = DirmonSanitizer.sanitize_properties(properties, dirmon_entry_replicate.job_class, @dirmon_entry)
-        dirmon_entry_replicate.properties = DirmonSanitizer.update_properties(properties, sanitized, @dirmon_entry)
+        # The sanitizer adds an error, such as for a schema that is not valid JSON, to the entry that the form shows,
+        # and leaves the value out, which would remove the saved one from the copy. The Copy form then shows the
+        # entry's saved properties again, as the Edit form does.
+        if @dirmon_entry.errors.empty?
+          dirmon_entry_replicate.properties = DirmonSanitizer.update_properties(properties, sanitized, @dirmon_entry)
+        end
       end
 
-      # The sanitizer adds an error, such as for a schema that is not valid JSON, to the entry that the form shows.
       if @dirmon_entry.errors.empty? && dirmon_entry_replicate.update(dirmon_params)
         redirect_to(rocket_job_mission_control.dirmon_entry_path(dirmon_entry_replicate))
       else

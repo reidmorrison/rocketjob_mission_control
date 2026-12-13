@@ -128,9 +128,10 @@ module RocketJobMissionControl
         @dirmon_entry.enable!
         redirect_to(rocket_job_mission_control.dirmon_entry_path(@dirmon_entry), status: :see_other)
       else
-        flash[:danger] = t("dirmon_entry.enable.failure")
-        render(:show)
+        state_not_changed(:enable)
       end
+    rescue Mongoid::Errors::Validations
+      state_not_changed(:enable)
     end
 
     def disable
@@ -140,12 +141,22 @@ module RocketJobMissionControl
         @dirmon_entry.disable!
         redirect_to(rocket_job_mission_control.dirmon_entry_path(@dirmon_entry), status: :see_other)
       else
-        flash[:danger] = t("dirmon_entry.disable.failure")
-        render(:show)
+        state_not_changed(:disable)
       end
+    rescue Mongoid::Errors::Validations
+      state_not_changed(:disable)
     end
 
     private
+
+    # Shows the entry again with why the supplied event did not change its state: the entry's state does not allow it,
+    # such as enabling an entry that was enabled in another tab, or the entry is not valid, such as one whose job class
+    # was removed, since Rocket Job checks an entry whenever it is saved. Rendered with FORM_ERROR_STATUS, since Turbo
+    # ignores a 200 response to an action link, so the message would never appear.
+    def state_not_changed(event)
+      flash.now[:danger] = "#{t("dirmon_entry.#{event}.failure")} #{@dirmon_entry.errors.full_messages.to_sentence}".strip
+      render(:show, status: FORM_ERROR_STATUS)
+    end
 
     def authorize_read
       authorize! :read, RocketJob::DirmonEntry

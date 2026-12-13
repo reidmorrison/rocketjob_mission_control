@@ -23,6 +23,15 @@ module RocketJobMissionControl
         assert_predicate dirmon_entry.reload, :enabled?
       end
 
+      it "shows why an entry that was enabled in another tab cannot be enabled" do
+        visit dirmon_entry_path(dirmon_entry)
+        dirmon_entry.enable!
+
+        accept_confirm { click_on "Enable" }
+
+        assert_text "Error attempting to enable Dirmon."
+      end
+
       it "disables an enabled entry" do
         dirmon_entry.enable!
         visit dirmon_entry_path(dirmon_entry)

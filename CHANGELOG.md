@@ -13,6 +13,11 @@ Mission Control 8 goes with Rocket Job 8.
   category's deprecated options, since Rocket Job 8 removes those options and `RocketJob::SchemaProposal`.
   Upgrade to Mission Control 7.3 and Rocket Job 7.3 first, to see the proposals and apply them with
   `bin/rails rocket_job:upgrade:apply`.
+- The job and Dirmon entry forms no longer edit the category options that Rocket Job 8 removes, which a
+  category's `schema` replaces: `columns`, `format_options` and an input category's `skip_unknown`. The
+  job page no longer shows them, nor an input category's `header_cleanser`, `allowed_columns` and
+  `required_columns`. It still shows the `columns` that an input category was saved with. A Dirmon entry
+  keeps the ones that it was saved with, until its form gives the category a schema.
 
 ### Fixes
 

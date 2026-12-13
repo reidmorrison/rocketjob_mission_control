@@ -276,9 +276,9 @@ module RocketJobMissionControl
           end
         end
 
-        describe "with format options that are not valid JSON" do
+        describe "with a schema that is not valid JSON" do
           let :saved_properties do
-            {"input_categories" => [{"name" => "main", "format" => "csv", "format_options" => {"col_sep" => "|"}}]}
+            {"input_categories" => [{"name" => "main", "format" => "csv", "schema" => {"fields" => [{"name" => "saved"}]}}]}
           end
 
           before do
@@ -286,7 +286,7 @@ module RocketJobMissionControl
             patch :update, params: {
               id:                      existing_dirmon_entry.id,
               rocket_job_dirmon_entry: {
-                properties: {input_categories_attributes: {"0" => {name: "main", format: "csv", format_options: "{ bad json"}}}
+                properties: {input_categories_attributes: {"0" => {name: "main", format: "csv", schema: "{ bad json"}}}
               }
             }
           end
@@ -296,7 +296,7 @@ module RocketJobMissionControl
           end
 
           it "says why" do
-            assert_select "div.alert-danger div.message", /\Aproperties: Format options are not valid JSON/
+            assert_select "div.alert-danger div.message", /\Aproperties: Schema is not valid JSON/
           end
 
           it "keeps the saved properties" do
@@ -343,11 +343,10 @@ module RocketJobMissionControl
               throttle_group:               "",
               throttle_running_workers:     "",
               input_categories_attributes:  {
-                "0" => {name: "main", columns: ["", "name", "age"], format: "psv", schema: "", format_options: "",
-                        mode: "line", skip_unknown: "true", slice_size: "10"}
+                "0" => {name: "main", format: "psv", schema: "", validate_rows: "", slice_size: "10"}
               },
               output_categories_attributes: {
-                "1" => {name: "main", columns: [""], format: "json", schema: "", format_options: ""}
+                "1" => {name: "main", format: "json", schema: ""}
               }
             }
           end
@@ -363,8 +362,8 @@ module RocketJobMissionControl
             properties = update_properties(form_properties)
             input      = properties["input_categories"].first
 
-            assert_equal %w[name age], input["allowed_columns"]
-            assert_equal "none", input["header_cleanser"]
+            assert_equal [%w[name age], true, %w[name age], "none"],
+                         input.values_at("columns", "skip_unknown", "allowed_columns", "header_cleanser")
             assert_equal "sftp://user:secret@example.com/in.csv", input["file_name"]
             assert properties["output_categories"].first["nils"]
           end
@@ -375,24 +374,24 @@ module RocketJobMissionControl
 
             assert_equal "eu-west", properties["region"]
             assert_equal "psv", input["format"]
-            assert_equal %w[name age], input["columns"]
+            assert_equal 10, input["slice_size"]
             assert_equal "json", properties["output_categories"].first["format"]
           end
 
           it "saves each category value with the type of its field" do
             input = update_properties(form_properties)["input_categories"].first
 
-            assert_equal [true, 10], input.values_at("skip_unknown", "slice_size")
+            assert_same 10, input["slice_size"]
           end
 
           it "removes a property that its form clears" do
             form_properties[:region] = ""
-            form_properties[:input_categories_attributes]["0"][:columns] = [""]
+            form_properties[:input_categories_attributes]["0"][:slice_size] = ""
             properties = update_properties(form_properties)
             input      = properties["input_categories"].first
 
             assert_not properties.key?("region")
-            assert_not input.key?("columns")
+            assert_not input.key?("slice_size")
             assert_equal %w[name age], input["allowed_columns"]
           end
 
@@ -406,8 +405,7 @@ module RocketJobMissionControl
           end
 
           it "removes the options that a schema replaces when its form gives a category a schema" do
-            form_properties[:input_categories_attributes]["0"][:schema]       = %({"fields": [{"name": "name"}]})
-            form_properties[:input_categories_attributes]["0"][:skip_unknown] = "false"
+            form_properties[:input_categories_attributes]["0"][:schema] = %({"fields": [{"name": "name"}]})
             properties = update_properties(form_properties)
             input      = properties["input_categories"].first
 
@@ -879,28 +877,6 @@ module RocketJobMissionControl
             assert_response :unprocessable_content
             assert_template :copy
             assert_select "div.alert-danger div.message", /\Aproperties: Schema is not valid JSON/
-            assert_not RocketJob::DirmonEntry.where(name: "Copied").exists?
-          end
-
-          it "shows the saved format options again when its form gives format options that are not valid JSON" do
-            entry = RocketJob::DirmonEntry.create!(
-              name:           "With format options",
-              job_class_name: job_class_name,
-              pattern:        "options/*.csv",
-              properties:     {"input_categories" => [{"name" => "main", "format_options" => {"col_sep" => "|"}}]}
-            )
-            patch :replicate, params: {
-              id:                      entry.id,
-              rocket_job_dirmon_entry: {
-                name:       "Copied",
-                pattern:    "copied/*.csv",
-                properties: {input_categories_attributes: {"0" => {name: "main", format_options: "{ bad json"}}}
-              }
-            }
-
-            assert_response :unprocessable_content
-            assert_select "div.alert-danger div.message", /\Aproperties: Format options are not valid JSON/
-            assert_select "input[name*='[input_categories_attributes]'][name$='[format_options]'][value=?]", '{"col_sep":"|"}'
             assert_not RocketJob::DirmonEntry.where(name: "Copied").exists?
           end
 

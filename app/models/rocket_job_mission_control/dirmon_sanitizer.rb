@@ -29,9 +29,9 @@ module RocketJobMissionControl
     # Returns [Hash] the properties of the supplied Dirmon entry with the changes that its form posted, see
     # .diff_properties: each property that the form posted is set when it differs from the job class's default, and
     # removed otherwise, so that the job class decides it. Every other property is kept as it is saved, such as an
-    # input category's `allowed_columns` or `file_name`, since the form does not show it. When the entry's job class
-    # name names no class, such as one that was removed, or one that is not a job, such as String, none are changed,
-    # and the entry's validation says why.
+    # input category's `file_name`, since the form does not show it. When the entry's job class name names no class,
+    # such as one that was removed, or one that is not a job, such as String, none are changed, and the entry's
+    # validation says why.
     #
     # Parameters
     #   posted [Hash]
@@ -137,8 +137,7 @@ module RocketJobMissionControl
     end
 
     # Removes the options that the schema of the supplied category replaces, see .merge_category: its own schema, or else
-    # the one that its job class gives it. Those that the form posted stay, such as an input category's `skip_unknown`,
-    # since it can change them.
+    # the one that its job class gives it. The form shows none of them, so none of them can be changed otherwise.
     def self.remove_options_replaced_by_schema(category, posted, job_class)
       schema = category["schema"].presence || job_class_category(job_class, posted)&.schema
       return if schema.blank?

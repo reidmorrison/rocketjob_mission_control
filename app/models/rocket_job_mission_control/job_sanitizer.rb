@@ -1,10 +1,10 @@
 module RocketJobMissionControl
   module JobSanitizer
-    CATEGORIES_FIELDS = %i[id name format format_options schema validate_rows skip_unknown slice_size columns].freeze
+    CATEGORIES_FIELDS = %i[id name format schema validate_rows slice_size].freeze
 
-    # The category fields whose blank value means their default, nil, such as no `schema` or `format_options`, so that
-    # blanking them clears a value that was set.
-    CLEARABLE_CATEGORY_FIELDS = %i[schema format_options validate_rows].freeze
+    # The category fields whose blank value means their default, nil, such as no `schema`, so that blanking them
+    # clears a value that was set.
+    CLEARABLE_CATEGORY_FIELDS = %i[schema validate_rows].freeze
 
     # The param that the job and Dirmon entry forms post each kind of category in, by the property that holds those
     # categories, with their class.
@@ -98,7 +98,7 @@ module RocketJobMissionControl
 
     # Returns [Array<Hash>] the permissible properties of each category of the supplied category class, see .sanitize
     # for `nil_blank`, which only applies to the CLEARABLE_CATEGORY_FIELDS, and `target`, which gets the error of a
-    # schema or of format options that are not valid JSON.
+    # schema that is not valid JSON.
     #
     # Each value is converted by its field in the category class, such as a Boolean or an Integer rather than the text
     # that the form posts, since a Dirmon entry saves its properties as they are given.
@@ -111,18 +111,12 @@ module RocketJobMissionControl
           next unless category.key?(key)
 
           value = category[key]
-          # A multi-select posts a blank entry, so that it is posted even with nothing selected.
-          value = value.compact_blank if key == :columns && value.is_a?(Array)
           if value.blank?
             hash[key] = nil if nil_blank && CLEARABLE_CATEGORY_FIELDS.include?(key)
             next
           end
 
-          case key
-          when :format_options
-            value = sanitize_format_options(value, target)
-            next if value.nil?
-          when :schema
+          if key == :schema
             value = sanitize_schema(value, target)
             next if value.nil?
           end
@@ -146,22 +140,6 @@ module RocketJobMissionControl
       JSON.parse(text)
     rescue JSON::ParserError => e
       target&.errors&.add(:properties, "Schema is not valid JSON: #{e.message}")
-      nil
-    end
-
-    # Returns [Hash] the format options of a category as its form gives them, the JSON of a Hash, see
-    # RocketJob::Category::Base#format_options.
-    # Returns nil, and adds the error to the supplied target, when the JSON is not valid, or is not that of a Hash,
-    # such as `[1]` or `null`, which the category's Hash field would save as nil, so that the format options are not
-    # changed.
-    def self.sanitize_format_options(value, target)
-      format_options = JSON.parse(value)
-      return format_options if format_options.is_a?(Hash)
-
-      target&.errors&.add(:properties, "Format options are not a JSON object.")
-      nil
-    rescue JSON::ParserError => e
-      target&.errors&.add(:properties, "Format options are not valid JSON: #{e.message}")
       nil
     end
   end

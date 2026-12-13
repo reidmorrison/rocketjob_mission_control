@@ -14,13 +14,6 @@
       <%= f.hidden_field :name, value: output_category.name %>
 
       <div class="mb-3">
-        <%= f.label :columns %>
-        <% options = output_category.columns || [] %>
-        <%# include_hidden posts the columns even when none are selected, so that clearing them removes them. %>
-        <%= f.select(:columns, options_for_select(options, options), { include_hidden: true }, { class: "tom-select form-select", multiple: true }) %>
-      </div>
-
-      <div class="mb-3">
         <%= f.label :format %>
         <% options = extract_inclusion_values(RocketJob::Category::Output, :format) %>
         <% value = output_category.format %>
@@ -32,11 +25,6 @@
         <%= schema_text_area(f, output_category.schema) %>
       </div>
 
-      <div class="mb-3">
-        <%= f.label :format_options %>
-        <% value = output_category.format_options %>
-        <%= f.text_field(:format_options, value: value ? value.to_json : nil, class: "form-control", placeholder: '{"key1":"value1", "key2":"value2", "key3":"value3"}') %>
-      </div>
     </div>
   </div>
 </div>

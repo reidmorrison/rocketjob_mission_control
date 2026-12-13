@@ -3,11 +3,14 @@
 <% @job = dirmon_entry_job(@dirmon_entry) %>
 
 <% if @dirmon_entry.errors.present? %>
-  <div class="alert alert-alert">Invalid Dirmon entry!</div>
+  <div class="alert alert-danger">
+    Invalid Dirmon entry!
 
-  <% @dirmon_entry.errors.messages.each_pair do |field, message| %>
-    <div class="message"><%= field %>: <%= message %></div>
-  <% end %>
+    <%# Each message as it is, since Rocket Job's messages name what they are about, such as "Job Foo must be defined ...". %>
+    <% @dirmon_entry.errors.each do |error| %>
+      <div class="message"><%= error.attribute %>: <%= error.message %></div>
+    <% end %>
+  </div>
 <% end %>
 
 <%= form_for @dirmon_entry, url: { action: action } do |f| %>

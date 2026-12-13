@@ -780,6 +780,10 @@ module RocketJobMissionControl
         it "does not persist the invalid value" do
           assert_equal 50, job.reload.priority
         end
+
+        it "says why in an alert" do
+          assert_select "div.alert-danger", /Failed to save the changes!/
+        end
       end
 
       describe "PATCH #delete_line" do

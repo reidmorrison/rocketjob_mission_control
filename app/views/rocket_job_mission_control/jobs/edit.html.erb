@@ -6,7 +6,7 @@
   </div>
 
   <% if @job.errors.present? %>
-    <div class='alert alert-alert'>
+    <div class='alert alert-danger'>
       Failed to save the changes!
 
       <% @job.errors.messages.each_pair do |field, message| %>

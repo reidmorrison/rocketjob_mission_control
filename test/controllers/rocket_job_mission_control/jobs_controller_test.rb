@@ -560,7 +560,8 @@ module RocketJobMissionControl
         it "names the slice and the record in the Edit link of each record" do
           digest = RecordEditor.digest(failed_slice.records.first)
 
-          assert_select "a[href*='slice_id=#{failed_slice.id}'][href*='record_digest=#{digest}']", "Edit"
+          assert_select "a[href*='slice_id=#{failed_slice.id}'][href*='record_number=#{failed_slice.first_record_number}']" \
+                        "[href*='record_digest=#{digest}']", "Edit"
         end
 
         it "redirects to the job when the slice is gone" do
@@ -568,24 +569,6 @@ module RocketJobMissionControl
 
           assert_redirected_to job_path(failed_job)
           assert_equal I18n.t("job.failures.slice_gone"), flash[:warning]
-        end
-
-        # Returns a job and its failed slice of the rows of a CSV file with three records.
-        def failed_csv_job_and_slice
-          job = KaboomBatchJob.new
-          job.input_category.format     = :csv
-          job.input_category.slice_size = 3
-          job.upload do |stream|
-            stream << "name"
-            %w[first second third].each { |name| stream << name }
-          end
-          job.save!
-          begin
-            job.perform_now
-          rescue ArgumentError
-            # KaboomBatchJob fails each record, which fails its slice.
-          end
-          [job, job.input.failed.first]
         end
 
         it "renders a slice that holds no records" do
@@ -642,13 +625,15 @@ module RocketJobMissionControl
         let(:error_type)   { failed_slice.exception.class_name }
 
         # Gets the edit page of the supplied record of the failed slice, as the slice's page showed it, or the supplied
-        # record.
-        def edit_record(line_index, shown_record = failed_slice.records[line_index])
+        # record and record number.
+        def edit_record(line_index, shown_record = failed_slice.records[line_index],
+                        record_number: failed_slice.record_number_at(line_index))
           get :edit_slice, params: {
             id:            failed_job.id,
             error_type:    error_type,
             slice_id:      failed_slice.id,
             line_index:    line_index.to_s,
+            record_number: record_number.to_s,
             record_digest: RecordEditor.digest(shown_record)
           }
         end
@@ -692,8 +677,11 @@ module RocketJobMissionControl
         it "names the slice and the record that it shows in its form, its Delete link and its Cancel link" do
           digest = RecordEditor.digest(failed_slice.records.first)
 
-          assert_select "form[action*='slice_id=#{failed_slice.id}'][action*='record_digest=#{digest}']"
-          assert_select "a[data-turbo-method='patch'][href*='slice_id=#{failed_slice.id}'][href*='record_digest=#{digest}']"
+          number = failed_slice.first_record_number
+
+          assert_select "form[action*='slice_id=#{failed_slice.id}'][action*='record_number=#{number}'][action*='record_digest=#{digest}']"
+          assert_select "a[data-turbo-method='patch'][href*='slice_id=#{failed_slice.id}'][href*='record_number=#{number}']" \
+                        "[href*='record_digest=#{digest}']"
           assert_select "a[href=?]", view_slice_job_path(failed_job, error_type: error_type, offset: 0), text: "Cancel"
         end
 
@@ -709,6 +697,34 @@ module RocketJobMissionControl
 
           assert_redirected_to view_slice_job_path(failed_job, error_type: error_type, offset: 0)
           assert_equal I18n.t("job.failures.record_gone", record_number: failed_slice.first_record_number + 1), flash[:warning]
+        end
+
+        it "redirects to the slice when a row of a file before its record was deleted in another tab, also when the row " \
+           "now at its index equals it" do
+          job, slice = failed_csv_job_and_slice(%w[first same same])
+          # The page showed rows 1 to 3, and another tab has since deleted row 1, so row 3 is at the index of row 2.
+          slice.delete_record(0)
+          slice.save!
+          get :edit_slice, params: {
+            id:            job.id,
+            error_type:    slice.exception.class_name,
+            slice_id:      slice.id,
+            line_index:    "1",
+            record_number: "2",
+            record_digest: RecordEditor.digest("same")
+          }
+
+          assert_response :see_other
+          assert_redirected_to view_slice_job_path(job, error_type: slice.exception.class_name, offset: 0)
+          assert_equal I18n.t("job.failures.record_gone", record_number: 2), flash[:warning]
+        end
+
+        it "redirects to the slice when the slice's page named no record number" do
+          edit_record(0, record_number: nil)
+
+          assert_response :see_other
+          assert_redirected_to view_slice_job_path(failed_job, error_type: error_type, offset: 0)
+          assert_equal I18n.t("job.failures.record_not_named"), flash[:warning]
         end
 
         it "redirects to the slice when its record is not the one that the slice's page showed" do
@@ -741,6 +757,7 @@ module RocketJobMissionControl
             "error_type"    => error_type,
             "slice_id"      => first_failed_slice.id.to_s,
             "line_index"    => "0",
+            "record_number" => first_failed_slice.record_number_at(0).to_s,
             "record_digest" => RecordEditor.digest(first_failed_slice.records.first),
             "id"            => failed_job.id.to_s
           }
@@ -755,15 +772,18 @@ module RocketJobMissionControl
           slice
         end
 
-        # Posts the edit_slice form of the supplied record of the slice, as its page showed it, or the supplied record.
-        def update_record(slice, line_index, text, shown_record = slice.records[line_index])
+        # Posts the edit_slice form of the supplied record of the slice, as its page showed it, or the supplied record
+        # and record number.
+        def update_record(slice, line_index, text, shown_record = slice.records[line_index],
+                          record_number: slice.record_number_at(line_index), job: failed_job)
           post :update_slice, params: {
             "job"           => {"record" => text},
             "error_type"    => slice.exception.class_name,
             "slice_id"      => slice.id.to_s,
             "line_index"    => line_index.to_s,
+            "record_number" => record_number.to_s,
             "record_digest" => RecordEditor.digest(shown_record),
-            "id"            => failed_job.id.to_s
+            "id"            => job.id.to_s
           }
           slice.reload
         end
@@ -798,8 +818,32 @@ module RocketJobMissionControl
 
           assert_response :see_other
           assert_redirected_to view_slice_job_path(failed_job, error_type: slice.exception.class_name, offset: 0)
-          assert_includes flash[:danger], "Error updating slice:"
+          assert_includes flash[:danger], "Error updating record 1:"
           assert_equal [{"name" => "Jack"}], failed_job.input.find(slice.id).records.rows
+        end
+
+        it "leaves a row of a file as it is when a row before it was deleted in another tab, also when the row now at " \
+           "its index equals it" do
+          job, slice = failed_csv_job_and_slice(%w[first same same])
+          # The page showed rows 1 to 3, and another tab has since deleted row 1, so row 3 is at the index of row 2.
+          slice.delete_record(0)
+          slice.save!
+          update_record(slice, 1, "changed", "same", record_number: 2, job: job)
+
+          assert_response :see_other
+          assert_equal I18n.t("job.failures.record_gone", record_number: 2), flash[:warning]
+          assert_equal %w[same same], slice.to_a
+          assert_equal [2, 3], [slice.record_number_at(0), slice.record_number_at(1)]
+        end
+
+        it "leaves the slice as it is when the page named no record number" do
+          slice = failed_slice_with(["only"])
+          update_record(slice, 0, "changed", record_number: nil)
+
+          assert_response :see_other
+          assert_redirected_to view_slice_job_path(failed_job, error_type: slice.exception.class_name, offset: 0)
+          assert_equal I18n.t("job.failures.record_not_named"), flash[:warning]
+          assert_equal ["only"], slice.records
         end
 
         it "reports JSON that is not valid instead of raising" do
@@ -956,6 +1000,7 @@ module RocketJobMissionControl
             error_type:    error_type,
             slice_id:      first_failed_slice.id,
             line_index:    "0",
+            record_number: first_failed_slice.record_number_at(0).to_s,
             record_digest: RecordEditor.digest(first_failed_slice.records.first)
           }
         end
@@ -1120,13 +1165,33 @@ module RocketJobMissionControl
         end
       end
 
-      # Deletes the record of the supplied slice at the supplied index, as a page that showed the supplied record names it.
-      def delete_record(slice, line_index, shown_record)
+      # Returns a job and its failed slice of the rows of a CSV file with the supplied records.
+      def failed_csv_job_and_slice(names = %w[first second third])
+        job = KaboomBatchJob.new
+        job.input_category.format     = :csv
+        job.input_category.slice_size = 3
+        job.upload do |stream|
+          stream << "name"
+          names.each { |name| stream << name }
+        end
+        job.save!
+        begin
+          job.perform_now
+        rescue ArgumentError
+          # KaboomBatchJob fails each record, which fails its slice.
+        end
+        [job, job.input.failed.first]
+      end
+
+      # Deletes the record of the supplied slice at the supplied index, as a page that showed the supplied record names it,
+      # with the record number that the slice gives it, or the supplied one.
+      def delete_record(slice, line_index, shown_record, record_number: slice.record_number_at(line_index), job: failed_job)
         patch :delete_line, params: {
-          id:            failed_job.id,
+          id:            job.id,
           error_type:    slice.exception.class_name,
           slice_id:      slice.id,
           line_index:    line_index.to_s,
+          record_number: record_number.to_s,
           record_digest: RecordEditor.digest(shown_record)
         }
       end
@@ -1142,6 +1207,19 @@ module RocketJobMissionControl
           assert_response :see_other
           assert_redirected_to view_slice_job_path(failed_job, error_type: error_type, offset: 0)
           assert_equal I18n.t("job.failures.record_gone", record_number: slice.first_record_number + 1), flash[:warning]
+          assert_equal %w[only], failed_job.input.find(slice.id).records
+        end
+      end
+
+      describe "PATCH #delete_line from a page that named no record number" do
+        it "leaves the slice as it is" do
+          slice         = failed_job.input.failed.order(_id: 1).first
+          slice.records = %w[only]
+          slice.save!
+          delete_record(slice, 0, "only", record_number: nil)
+
+          assert_response :see_other
+          assert_equal I18n.t("job.failures.record_not_named"), flash[:warning]
           assert_equal %w[only], failed_job.input.find(slice.id).records
         end
       end
@@ -1179,6 +1257,34 @@ module RocketJobMissionControl
           assert_response :see_other
           assert_equal I18n.t("job.failures.record_changed", record_number: slice.first_record_number + 1), flash[:warning]
           assert_equal %w[second third], failed_job.input.find(slice.id).records
+        end
+      end
+
+      describe "PATCH #delete_line of a row of a file after a row deleted in another tab" do
+        it "leaves the slice as it is, also when the row now at its index equals it" do
+          job, slice = failed_csv_job_and_slice(%w[first same same])
+          # The page showed rows 1 to 3, and another tab has since deleted row 1, so row 3 is at the index of row 2.
+          slice.delete_record(0)
+          slice.save!
+          delete_record(slice, 1, "same", record_number: 2, job: job)
+          slice = job.input.find(slice.id)
+
+          assert_response :see_other
+          assert_equal I18n.t("job.failures.record_gone", record_number: 2), flash[:warning]
+          assert_equal [2, 3], [slice.record_number_at(0), slice.record_number_at(1)]
+        end
+      end
+
+      describe "PATCH #delete_line of a record before the failed record" do
+        it "keeps the slice on the failed record" do
+          job, slice                 = failed_csv_job_and_slice
+          slice.processing_at_record = slice.record_number_at(2)
+          slice.save!
+          delete_record(slice, 0, "first", job: job)
+          slice = job.input.find(slice.id)
+
+          assert_equal "third", slice.failed_record
+          assert_equal 2, slice.processing_record_number
         end
       end
 

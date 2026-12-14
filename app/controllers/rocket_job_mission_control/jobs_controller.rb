@@ -170,8 +170,8 @@ module RocketJobMissionControl
 
       # The slice lists its records, and numbers them, see #view_slice.
       @lines = current_failure.to_a
-      return failed_record_gone(current_failure, @line_index, error_type) unless record_index?(@lines, @line_index)
-      return failed_record_changed(current_failure, @line_index, error_type) unless shown_record?(@lines[@line_index])
+      return failed_record_gone(current_failure, error_type) unless shown_record_index?(current_failure, @line_index)
+      return failed_record_changed(current_failure, error_type) unless shown_record?(@lines[@line_index])
 
       @slice             = current_failure
       @slice_path        = failed_slice_path(current_failure, error_type)
@@ -192,8 +192,8 @@ module RocketJobMissionControl
       # a record of the same kind, see RecordEditor, and keeps its other records, and
       # what they hold besides, such as the header row of the rows of a file.
       records = slice.to_a
-      return failed_record_gone(slice, line_index, error_type) unless record_index?(records, line_index)
-      return failed_record_changed(slice, line_index, error_type) unless shown_record?(records[line_index])
+      return failed_record_gone(slice, error_type) unless shown_record_index?(slice, line_index)
+      return failed_record_changed(slice, error_type) unless shown_record?(records[line_index])
 
       record = RecordEditor.from_text(params.dig("job", "record"), records[line_index])
       begin
@@ -201,7 +201,7 @@ module RocketJobMissionControl
       rescue ArgumentError => e
         # The rows of a file only hold a row that their format reads, see
         # IOStreams::Slice, such as a Hash for the :hash format, not text.
-        flash[:danger] = "Error updating slice: #{e.message}"
+        flash[:danger] = "Error updating record #{shown_record_number}: #{e.message}"
         return redirect_to(failed_slice_path(slice, error_type), status: :see_other)
       end
 
@@ -231,8 +231,8 @@ module RocketJobMissionControl
       # The slice deletes only the selected record, not every record equal to it,
       # and keeps what its records hold besides, see #update_slice.
       records = slice.to_a
-      return failed_record_gone(slice, line_index, error_type) unless record_index?(records, line_index)
-      return failed_record_changed(slice, line_index, error_type) unless shown_record?(records[line_index])
+      return failed_record_gone(slice, error_type) unless shown_record_index?(slice, line_index)
+      return failed_record_changed(slice, error_type) unless shown_record?(records[line_index])
 
       record_number = slice.record_number_at(line_index)
       slice.delete_record(line_index)
@@ -293,18 +293,24 @@ module RocketJobMissionControl
       redirect_to(job_path(@job), status: :see_other)
     end
 
-    # Redirects to the failed slice when it does not hold the record that a link or form names, such as one past its
-    # last record after a record was deleted in another tab.
-    def failed_record_gone(slice, line_index, error_type)
-      flash[:warning] = t("job.failures.record_gone", record_number: slice.record_number_at(line_index))
+    # Redirects to the failed slice when the record that a link or form names is no longer where its page showed it, see
+    # #shown_record_index?, such as one deleted in another tab, or a row of a file after a row deleted there, or when the
+    # link or form names no record number, such as one from a page shown before Mission Control 8.
+    def failed_record_gone(slice, error_type)
+      flash[:warning] =
+        if shown_record_number
+          t("job.failures.record_gone", record_number: shown_record_number)
+        else
+          t("job.failures.record_not_named")
+        end
       redirect_to(failed_slice_path(slice, error_type), status: :see_other)
     end
 
     # Redirects to the failed slice when the record that a link or form names is not the one that its page showed, see
-    # #shown_record?, such as one edited in another tab, or one that took its place when a record before it was
+    # #shown_record?, such as one edited in another tab, or a record numbered by its place that took the place of one
     # deleted there.
-    def failed_record_changed(slice, line_index, error_type)
-      flash[:warning] = t("job.failures.record_changed", record_number: slice.record_number_at(line_index))
+    def failed_record_changed(slice, error_type)
+      flash[:warning] = t("job.failures.record_changed", record_number: shown_record_number)
       redirect_to(failed_slice_path(slice, error_type), status: :see_other)
     end
 
@@ -330,9 +336,17 @@ module RocketJobMissionControl
       failed_slices(error_type).where(id: params[:slice_id].to_s).first
     end
 
-    # Whether the supplied index, from a link or form, is that of one of the supplied records of a slice.
-    def record_index?(records, line_index)
-      (0...records.size).cover?(line_index)
+    # Whether the supplied index, from a link or form, is that of a record of the supplied slice with the record number
+    # that its page showed, see #shown_record_number. The rows of a file keep their record numbers, see
+    # RocketJob::Sliced::Slice#record_number_at, so a row is at another index once a row before it is deleted.
+    def shown_record_index?(slice, line_index)
+      (0...slice.size).cover?(line_index) && slice.record_number_at(line_index) == shown_record_number
+    end
+
+    # Returns [Integer] the record number of the record that the page of a link or form showed, or nil when the link or
+    # form names none, such as one from a page shown before Mission Control 8.
+    def shown_record_number
+      Integer(params[:record_number].to_s, 10, exception: false)
     end
 
     # Whether the supplied record is the one that the page of a link or form showed, by the digest of that record,

@@ -61,47 +61,7 @@ To develop against a local checkout of Rocket Job, edit `rjmc/Gemfile` to point 
 
 #### Visual verification with headless Chrome
 
-There is no JS/system test suite, so CSS/markup regressions (Bootstrap version, DataTables styling, etc.) are invisible to `rake`. If the dummy app's dev server is already running (check with `ps aux | grep puma` / `lsof -i :3000` before starting a second one), screenshot and measure it directly instead of guessing at CSS:
-
-```bash
-# The engine mounts at "/" in the dummy app (see rjmc/config/routes.rb), not "/rocketjob".
-open -a "Google Chrome" # or use the path below directly
-
-# Get a real job id to view (states: queued/scheduled/running/paused/failed/completed/aborted):
-cd rjmc && bin/rails runner 'puts RocketJob::Job.where(state: :failed).first&.id'
-
-# Screenshot a page:
-"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
-  --headless=new --disable-gpu --hide-scrollbars --window-size=1280,1600 \
-  --screenshot=/tmp/page.png "http://127.0.0.1:3000/jobs/<id>"
-# Then use the Read tool on /tmp/page.png to view it.
-```
-
-For pixel measurements (e.g. comparing gaps between sections, confirming a CSS rule actually applied), use `puppeteer-core` driving the same Chrome binary instead of screenshotting-and-eyeballing:
-
-```bash
-cd <scratchpad dir> && npm init -y && npm install puppeteer-core
-```
-
-```js
-const puppeteer = require('puppeteer-core');
-(async () => {
-  const browser = await puppeteer.launch({
-    executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-    headless: 'new', args: ['--no-sandbox']
-  });
-  const page = await browser.newPage();
-  await page.setViewport({width: 1280, height: 1600});
-  await page.goto('http://127.0.0.1:3000/jobs/<id>', {waitUntil: 'networkidle0'});
-  const result = await page.evaluate(() => {
-    // e.g. return getBoundingClientRect()/getComputedStyle() for the elements in question
-  });
-  console.log(JSON.stringify(result, null, 2));
-  await browser.close();
-})();
-```
-
-This caught two real bugs during the Bootstrap 5 migration that CSS reading alone missed: the DataTables Bootstrap-5 integration renames its own layout row class (so a selector targeting the documented `.dt-layout-row` matched nothing — the real class was `.row.mt-2`), and a "fixed" zebra-striping rule that was technically applied but visually imperceptible (`#f7f7f7` vs `#fff`). Reading the vendored `datatables.min.js` and `.min.css` is essential for finding the actual class names the Bootstrap 5 integration emits (`grep -oE` for the literal strings) rather than assuming the upstream docs' names still apply after minification/rebuild.
+There is no JS test suite that checks styling, so CSS/markup regressions are invisible to `rake`. To check one, screenshot and measure the dummy app with the `visual-verification` skill (`.claude/skills/visual-verification/SKILL.md`).
 
 ## Architecture
 
@@ -134,19 +94,13 @@ Rocket Job jobs have user-defined fields, so strong-params lists are computed at
 
 ### Routing
 
-`config/routes.rb` roots at `jobs#running`. Each resource exposes one collection action per lifecycle state (jobs: running/scheduled/completed/queued/paused/failed/aborted) plus member actions for state transitions (`abort`, `fail`, `pause`, `resume`, `retry`, `run_now` for jobs; `stop`/`pause`/`resume` for servers; `enable`/`disable`/`copy`/`replicate` for dirmon entries). The `running` jobs action deliberately filters out just-started jobs (`started_at <= now - 0.1`) to hide throttled jobs.
-
-### Engine wiring
-
-`lib/rocket_job_mission_control/engine.rb` `isolate_namespace`s the engine, requires `rocketjob`, and exposes `config.rocket_job_mission_control` → `RocketJobMissionControl::Config` (`mattr_accessor`s: `authorization_callback`, `access_policy_class`).
+The `running` jobs action deliberately filters out just-started jobs (`started_at <= now - 0.1`) to hide throttled jobs.
 
 ### Front-end assets
 
-All JS/CSS libraries are vendored files under `app/assets/` (no npm, importmap, or CDN). Current versions: jQuery 3.7.1, Turbo 8.0.23 (`turbo.min.js`, the `@hotwired/turbo` UMD build; drives every job/server/dirmon action link via `data-turbo-method`/`data-turbo-confirm`, replacing rails-ujs), Bootstrap 5.3.3 (vendored `bootstrap.min.css` + `bootstrap.bundle.min.js` with Popper bundled; BS components need no jQuery and are driven by `data-bs-*` attributes), a DataTables 2.3.8 downloader bundle with Bootstrap 5 styling and the Responsive 3.0.8 extension only (`responsive: true` is the sole extension the app uses; rebuild it via the datatables.net download builder URL in the file header, e.g. the `/v/bs5/dt-2.3.8/r-3.0.8/` combined CDN path), tom-select 2.4.3 (vanilla JS, no jQuery; `tom-select.complete.min.js` + the `tom-select.default.min.css` theme, both dropped in from the jsDelivr `tom-select@2.4.3/dist` CDN; initialized by `tom_select_init.js` over every `select.tom-select`), jquery.json-viewer 1.5.0 (vendored verbatim; upgrade by replacing the file, theming lives in `json_tree.css`), and Font Awesome 7.3.0 (free; woff2-only webfonts under `app/assets/stylesheets/rocket_job_mission_control-webfonts/`, vendored as plain `fontawesome-all.min.css` with `url()` refs rewritten to relative `../rocket_job_mission_control-webfonts/...` paths; upgrade by dropping in the new release's `all.min.css` + woff2 and re-applying that rewrite). FA7 keeps every FA5 icon name as an alias, so existing `fas fa-*` classes still resolve.
+All JS/CSS libraries are vendored files under `app/assets/` (no npm, importmap, or CDN). Their versions, how to upgrade each one, and the `url()` rule for stylesheets are in `app/assets/CLAUDE.md`.
 
-A `url()` in a stylesheet is written `../<dir>/<file>`, with the file in a folder directly under `app/assets/stylesheets`, such as `rocket_job_mission_control-webfonts/`, never through ERB, `image_path` or `font_path`. That is the only form that Sprockets and Propshaft both resolve the same way: Sprockets searches every asset root for a bare path, while Propshaft resolves a path only relative to the stylesheet's own folder.
-
-The dark "cosmic" theme is the `--cosmic-*` custom properties in `base.css`, applied over Bootstrap 5. The active sidebar item is bold white text, as `navbar-dark` marks the active top-nav item. No test checks styling, so check a CSS or markup change in headless Chrome (see Visual verification).
+The dark "cosmic" theme is the `--cosmic-*` custom properties in `base.css`, applied over Bootstrap 5. The active sidebar item is bold white text, as `navbar-dark` marks the active top-nav item. No test checks styling, so check a CSS or markup change in headless Chrome (see the `visual-verification` skill).
 
 The layout (`app/views/layouts/rocket_job_mission_control/application.html.erb`) links every vendored CSS/JS file individually via multi-argument `stylesheet_link_tag`/`javascript_include_tag` calls, in dependency order: `jquery-3.7.1.min` comes before the scripts that need jQuery, `datatables.min`, `datatable_init`, `dirmon_entries`, `jquery.json-viewer`, `json_tree_init` and `backtrace`. Turbo, Bootstrap 5 and tom-select do not need it. There is no `//= require` bundle: `application.css`/`application.js` manifest files were removed since Propshaft has no directive processor and would otherwise serve the raw `//= require` comments as-is. Every individually-linked file must have a matching exact-logical-path entry in `config/initializers/assets.rb`'s `config.assets.precompile` array: Sprockets' runtime "was this precompiled?" check (`Sprockets::Rails::Helper`) looks up one exact logical path at a time and does not consult `app/assets/config/manifest.js`'s `link_directory` globs (those only drive the `assets:precompile` rake task, a separate code path). This has been verified end-to-end against the dummy app under Sprockets (all tags resolve, zero console errors, DataTables/tom-select/Bootstrap JS all load) but not against a real Propshaft-based host app, since the dummy app itself still runs Sprockets, see Known tech debt.
 
@@ -167,7 +121,7 @@ Remove items from this list as they are fixed. Fixed work is in the git history 
 ## Conventions
 
 - Ruby >= 3.3 required. RuboCop enforces trailing dot position, `lf` line endings, and table-aligned hashes; match the heavy column alignment already used throughout the codebase.
-- Tests are Minitest via `minispec-rails`; controller tests include the engine's route helpers and set `@routes = RocketJobMissionControl::Engine.routes`. `test/system/` holds Capybara system tests driven by Cuprite (`test/system_test_case.rb`), using the same vendored-Chrome binary as the manual headless-Chrome verification workflow above; they boot the dummy app for real and click through the UI, so they're the only tests that exercise the vendored JS (Turbo, DataTables, tom-select) end to end.
+- Tests are Minitest via `minispec-rails`; controller tests include the engine's route helpers and set `@routes = RocketJobMissionControl::Engine.routes`. `test/system/` holds Capybara system tests driven by Cuprite (`test/system_test_case.rb`), using the same Chrome binary as the `visual-verification` skill; they boot the dummy app for real and click through the UI, so they're the only tests that exercise the vendored JS (Turbo, DataTables, tom-select) end to end.
 - Gem version lives in `lib/rocket_job_mission_control/version.rb`.
 - An action link uses `data: {turbo_method:, turbo_confirm:}`, never `method:` or `data: {confirm:}`, which render `data-method` and `data-confirm`, rails-ujs attributes that Turbo ignores. Every redirect of the action it calls is a 303 (`status: :see_other`): when it succeeds, and when its record is not found or the role may not act on it. Turbo sends the link with `fetch` and its real verb, and a 301 or 302 keeps a PUT, PATCH or DELETE, so the redirect would reach the wrong action, such as `#update` instead of `#show`. A controller test that asserts `:see_other` catches a 302, unlike `assert_response :redirect`; a system test does not always, since Turbo reloads the page when the redirected request fails.
 - A vendored script in the layout that sets up elements of the page body listens for `turbo:load`, not `DOMContentLoaded` or `$(document).ready`, which fire only on the first page load and not on later Turbo Drive visits. A handler delegated on `document`, such as in `backtrace.js`, is bound once, as it is: binding it on each `turbo:load` would add another handler on each visit. Turbo runs a view's own inline scripts again on each visit.

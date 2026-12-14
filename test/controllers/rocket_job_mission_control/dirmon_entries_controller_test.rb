@@ -716,6 +716,7 @@ module RocketJobMissionControl
           }
           entry = RocketJob::DirmonEntry.where(name: "Orders").first
 
+          assert_response :redirect
           assert_redirected_to dirmon_entry_path(entry)
           assert_equal schema, entry.properties["input_categories"].first["schema"]
         end

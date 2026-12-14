@@ -38,7 +38,13 @@ module RocketJobMissionControl
         field :amount, :number,  decimals: 2
       end
 
+      # The id of each record that #perform received, so that a test can check which records a run read.
+      def self.performed_ids
+        @performed_ids ||= []
+      end
+
       def perform(order)
+        self.class.performed_ids << order.id
         order.id
       end
     end
@@ -1437,6 +1443,14 @@ module RocketJobMissionControl
           job.reload
         end
 
+        # Retries the supplied failed job and runs it, and returns the id of each record that #perform received.
+        def retry_job(job)
+          ContractJob.performed_ids.clear
+          job.retry!
+          run_job(job)
+          ContractJob.performed_ids.dup
+        end
+
         describe "PATCH #update with a schema that does not meet the contract" do
           let(:contract_job) { ContractJob.create! }
 
@@ -1474,6 +1488,7 @@ module RocketJobMissionControl
 
           assert_redirected_to job_path(contract_job)
           assert_equal 20, contract_job.reload.priority
+          assert_equal schema_without_id, contract_job.input_category.schema
         end
 
         describe "a failed slice" do
@@ -1532,16 +1547,15 @@ module RocketJobMissionControl
           end
 
           it "replaces the record, which the contract reads once the job is retried" do
-            post :update_slice, params: record_params(2).merge(job: {record: "3,20"})
+            patch :update_slice, params: record_params(2).merge(job: {record: "3,20"})
             slice = contract_job.input.find(failed_slice.id)
 
             assert_redirected_to view_slice_job_path(contract_job, error_type: error_type, offset: 0)
             assert_equal ["1,10.00", "", "3,20", "4,30"], slice.to_a
             assert_equal([1, 2, 3, 4], (0...slice.size).map { |index| slice.record_number_at(index) })
-
-            contract_job.retry!
-
-            assert_equal :completed, run_job(contract_job).state
+            # The retry starts from the corrected record, and does not read the records before it again.
+            assert_equal [3, 4], retry_job(contract_job)
+            assert_predicate contract_job, :completed?
           end
 
           it "deletes the record, and the job processes the records after it once it is retried" do
@@ -1551,10 +1565,8 @@ module RocketJobMissionControl
             assert_redirected_to view_slice_job_path(contract_job, error_type: error_type, offset: 0)
             assert_equal ["1,10.00", "", "4,30"], slice.to_a
             assert_equal "4,30", slice.failed_record
-
-            contract_job.retry!
-
-            assert_equal :completed, run_job(contract_job).state
+            assert_equal [4], retry_job(contract_job)
+            assert_predicate contract_job, :completed?
           end
 
           it "replaces a record of upload_slice, which the contract reads once the job is retried" do
@@ -1563,13 +1575,11 @@ module RocketJobMissionControl
             job.save!
             run_job(job)
             slice = job.input.failed.first
-            post :update_slice, params: record_params(1, slice, job).merge(job: {record: '{"id": 2}'})
+            patch :update_slice, params: record_params(1, slice, job).merge(job: {record: '{"id": 2}'})
 
             assert_equal [{"id" => "1", "amount" => "10.00"}, {"id" => 2}], job.input.find(slice.id).to_a
-
-            job.retry!
-
-            assert_equal :completed, run_job(job).state
+            assert_equal [2], retry_job(job)
+            assert_predicate job, :completed?
           end
         end
       end

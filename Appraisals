@@ -21,4 +21,7 @@ appraise "rails_8.1" do
   # Rails 8.1.2 is the first 8.1 release whose test runner supports Minitest 6.
   gem "rails", "~> 8.1.2"
   gem "mongoid", "~> 9.1.0"
+  # While it is a pre-release, Bundler chooses Rails Semantic Logger 6 only when asked. The dummy app requires each gem
+  # of its bundle, so the tests of this appraisal, and of no other, log through Rails Semantic Logger.
+  gem "rails_semantic_logger", "~> 6.0.0.beta1"
 end

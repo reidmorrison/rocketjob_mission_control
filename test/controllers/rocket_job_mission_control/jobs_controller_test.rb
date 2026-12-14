@@ -27,6 +27,22 @@ module RocketJobMissionControl
       end
     end
 
+    # A batch job whose main input category is read through a contract, see RocketJob::Batch::Contracts.
+    class ContractJob < RocketJob::Job
+      include RocketJob::Batch
+
+      self.destroy_on_complete = false
+
+      input_contract do
+        field :id,     :integer, required: true
+        field :amount, :number,  decimals: 2
+      end
+
+      def perform(order)
+        order.id
+      end
+    end
+
     describe JobsController do
       before do
         set_role(:admin)
@@ -1403,6 +1419,158 @@ module RocketJobMissionControl
           assert_redirected_to view_slice_job_path(failed_job, error_type: shown_slice.exception.class_name, offset: 1)
           assert_equal %w[keep], failed_job.input.find(shown_slice.id).records
           assert_equal middle_slice.records, failed_job.input.find(middle_slice.id).records
+        end
+      end
+
+      describe "a job with an input contract" do
+        # The schema of a file without the field "id", which the contract requires.
+        let(:schema_without_id) { {"fields" => [{"name" => "amount"}]} }
+
+        # Runs the supplied job until it fails, or completes: the first run fails its slice on the record that the
+        # contract cannot read, and the next fails the job, since none of its slices is still queued.
+        def run_job(job)
+          2.times do
+            job.perform_now
+          rescue IOStreams::Errors::InvalidValue
+            # The contract cannot read a record, which fails its slice.
+          end
+          job.reload
+        end
+
+        describe "PATCH #update with a schema that does not meet the contract" do
+          let(:contract_job) { ContractJob.create! }
+
+          before do
+            patch :update, params: {
+              id:  contract_job.id,
+              job: {input_categories_attributes: {"0" => {name: "main", schema: JSON.generate(schema_without_id)}}}
+            }
+          end
+
+          it "is not saved" do
+            assert_response :unprocessable_content
+            assert_template :edit
+            assert_nil contract_job.reload.input_category.schema
+          end
+
+          it "says why" do
+            assert_select "div.alert-danger div.message",
+                          /\AInput categories is not valid: main: The schema of the file does not meet the contract: it has no field for the field "id"/
+          end
+        end
+
+        it "saves another field when the saved schema no longer meets the contract, as the form posts it" do
+          # Saved before a deploy changed the contract.
+          contract_job                       = ContractJob.new
+          contract_job.input_category.schema = schema_without_id
+          contract_job.save!(validate: false)
+          patch :update, params: {
+            id:  contract_job.id,
+            job: {
+              priority:                    "20",
+              input_categories_attributes: {"0" => {name: "main", schema: JSON.pretty_generate(schema_without_id)}}
+            }
+          }
+
+          assert_redirected_to job_path(contract_job)
+          assert_equal 20, contract_job.reload.priority
+        end
+
+        describe "a failed slice" do
+          # A file whose third record holds an id that the contract cannot read as an integer, after a blank row, which
+          # the contract skips, but counts as a record.
+          let :contract_job do
+            job = ContractJob.new
+            job.upload(StringIO.new("id,amount\n1,10.00\n\nx,20\n4,30\n"), file_name: "orders.csv")
+            job.save!
+            run_job(job)
+          end
+
+          let(:failed_slice) { contract_job.input.failed.first }
+          let(:error_type)   { failed_slice.exception.class_name }
+
+          # The params that a link or form of the slice's page names the record at the supplied index with.
+          def record_params(line_index, slice = failed_slice, job = contract_job)
+            {
+              id:            job.id,
+              error_type:    slice.exception.class_name,
+              slice_id:      slice.id,
+              line_index:    line_index.to_s,
+              record_number: slice.record_number_at(line_index).to_s,
+              record_digest: RecordEditor.digest(slice.to_a[line_index])
+            }
+          end
+
+          describe "#view_slice" do
+            before do
+              get :view_slice, params: {id: contract_job.id, error_type: error_type, offset: "0"}
+            end
+
+            it "says why the contract could not read the record" do
+              assert_response :success
+              assert_equal "IOStreams::Errors::InvalidValue", error_type
+              assert_includes response.body, "is not a valid integer, in record 3 on line 4"
+            end
+
+            it "lists every row of the file, also the blank row, numbered as the slice numbers them" do
+              assert_equal(%w[1 2 3 4], css_select("td.records-line-number").map { |cell| cell.text.strip })
+              assert_equal(["1,10.00", "", "x,20", "4,30"], css_select("td code").map(&:text))
+            end
+
+            it "highlights the record that the contract could not read" do
+              assert_select "tr.records-failed td.records-line-number", "3"
+              assert_select "tr.records-failed code", "x,20"
+            end
+          end
+
+          it "edits the record that the contract could not read" do
+            get :edit_slice, params: record_params(2)
+
+            assert_response :success
+            assert_includes response.body, "Edit Record: 3"
+            assert_select "textarea.input_slices", "x,20"
+          end
+
+          it "replaces the record, which the contract reads once the job is retried" do
+            post :update_slice, params: record_params(2).merge(job: {record: "3,20"})
+            slice = contract_job.input.find(failed_slice.id)
+
+            assert_redirected_to view_slice_job_path(contract_job, error_type: error_type, offset: 0)
+            assert_equal ["1,10.00", "", "3,20", "4,30"], slice.to_a
+            assert_equal([1, 2, 3, 4], (0...slice.size).map { |index| slice.record_number_at(index) })
+
+            contract_job.retry!
+
+            assert_equal :completed, run_job(contract_job).state
+          end
+
+          it "deletes the record, and the job processes the records after it once it is retried" do
+            patch :delete_line, params: record_params(2)
+            slice = contract_job.input.find(failed_slice.id)
+
+            assert_redirected_to view_slice_job_path(contract_job, error_type: error_type, offset: 0)
+            assert_equal ["1,10.00", "", "4,30"], slice.to_a
+            assert_equal "4,30", slice.failed_record
+
+            contract_job.retry!
+
+            assert_equal :completed, run_job(contract_job).state
+          end
+
+          it "replaces a record of upload_slice, which the contract reads once the job is retried" do
+            job = ContractJob.new
+            job.upload_slice([{"id" => "1", "amount" => "10.00"}, {"id" => "x"}])
+            job.save!
+            run_job(job)
+            slice = job.input.failed.first
+            post :update_slice, params: record_params(1, slice, job).merge(job: {record: '{"id": 2}'})
+
+            assert_equal [{"id" => "1", "amount" => "10.00"}, {"id" => 2}], job.input.find(slice.id).to_a
+
+            job.retry!
+
+            assert_equal :completed, run_job(job).state
+          end
         end
       end
     end

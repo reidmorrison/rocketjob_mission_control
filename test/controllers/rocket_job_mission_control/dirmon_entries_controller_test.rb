@@ -13,6 +13,20 @@ module RocketJobMissionControl
       end
     end
 
+    # A batch job whose main input category is read through a contract, see RocketJob::Batch::Contracts.
+    class ContractJob < RocketJob::Job
+      include RocketJob::Batch
+
+      input_contract do
+        field :id,     :integer, required: true
+        field :amount, :number,  decimals: 2
+      end
+
+      def perform(order)
+        order.id
+      end
+    end
+
     describe DirmonEntriesController do
       before do
         set_role(:admin)
@@ -672,6 +686,86 @@ module RocketJobMissionControl
 
         it "assigns the entry" do
           assert_equal existing_dirmon_entry, assigns(:dirmon_entry)
+        end
+      end
+
+      describe "an entry of a job with an input contract" do
+        # The schema of a file without the field "id", which the contract requires.
+        let(:schema_without_id) { {"fields" => [{"name" => "amount"}]} }
+
+        # Why Rocket Job does not save an entry with that schema, see RocketJob::Batch::Contracts.property_errors.
+        let :contract_error do
+          /\Aproperties: Input category main: The schema of the file does not meet the contract: it has no field for the field "id"/
+        end
+
+        let :contract_entry do
+          RocketJob::DirmonEntry.create!(name: "Orders", job_class_name: ContractJob.name, pattern: "orders/*.csv")
+        end
+
+        # The properties that the form posts with the supplied schema.
+        def schema_properties(schema)
+          {input_categories_attributes: {"0" => {name: "main", format: "auto", schema: JSON.generate(schema)}}}
+        end
+
+        it "is created with a schema that meets the contract" do
+          schema = {"fields" => [{"name" => "id", "type" => "integer", "required" => true}, {"name" => "amount"}]}
+          post :create, params: {
+            rocket_job_dirmon_entry: {
+              name: "Orders", pattern: "orders/*.csv", job_class_name: ContractJob.name, properties: schema_properties(schema)
+            }
+          }
+          entry = RocketJob::DirmonEntry.where(name: "Orders").first
+
+          assert_redirected_to dirmon_entry_path(entry)
+          assert_equal schema, entry.properties["input_categories"].first["schema"]
+        end
+
+        it "is not created with a schema that does not meet the contract, and shows why" do
+          post :create, params: {
+            rocket_job_dirmon_entry: {
+              name:           "Orders",
+              pattern:        "orders/*.csv",
+              job_class_name: ContractJob.name,
+              properties:     schema_properties(schema_without_id)
+            }
+          }
+
+          assert_response :unprocessable_content
+          assert_template :new
+          assert_select "div.alert-danger div.message", contract_error
+          assert_not RocketJob::DirmonEntry.where(name: "Orders").exists?
+        end
+
+        it "is not updated with a schema that does not meet the contract, and shows why" do
+          patch :update, params: {id: contract_entry.id, rocket_job_dirmon_entry: {properties: schema_properties(schema_without_id)}}
+
+          assert_response :unprocessable_content
+          assert_template :edit
+          assert_select "div.alert-danger div.message", contract_error
+          assert_empty contract_entry.reload.properties
+        end
+
+        it "is not copied with a schema that does not meet the contract, and shows why" do
+          patch :replicate, params: {
+            id:                      contract_entry.id,
+            rocket_job_dirmon_entry: {name: "Copied", pattern: "copied/*.csv", properties: schema_properties(schema_without_id)}
+          }
+
+          assert_response :unprocessable_content
+          assert_template :copy
+          assert_select "div.alert-danger div.message", contract_error
+          assert_not RocketJob::DirmonEntry.where(name: "Copied").exists?
+        end
+
+        it "is not enabled once its schema no longer meets the contract, and shows why" do
+          # Saved before a deploy changed the contract.
+          contract_entry.set(properties: {"input_categories" => [{"name" => "main", "schema" => schema_without_id}]})
+          patch :enable, params: {id: contract_entry.id}
+
+          assert_response :unprocessable_content
+          assert_includes flash[:danger], I18n.t("dirmon_entry.enable.failure")
+          assert_includes flash[:danger], "Input category main: The schema of the file does not meet the contract"
+          assert_predicate contract_entry.reload, :pending?
         end
       end
 

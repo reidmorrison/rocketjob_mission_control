@@ -5,7 +5,7 @@ description: Screenshot and measure the dummy app's pages in headless Chrome (an
 
 # Visual verification with headless Chrome
 
-There is no JS/system test suite, so CSS/markup regressions (Bootstrap version, DataTables styling, etc.) are invisible to `rake`. If the dummy app's dev server is already running (check with `ps aux | grep puma` / `lsof -i :3000` before starting a second one), screenshot and measure it directly instead of guessing at CSS:
+No test checks styling, so CSS/markup regressions (Bootstrap version, DataTables styling, etc.) are invisible to `rake`. If the dummy app's dev server is already running (check with `ps aux | grep puma` / `lsof -i :3000` before starting a second one), screenshot and measure it directly instead of guessing at CSS:
 
 ```bash
 # The engine mounts at "/" in the dummy app (see rjmc/config/routes.rb), not "/rocketjob".

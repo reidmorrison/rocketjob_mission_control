@@ -37,11 +37,12 @@
               <% @lines.each_with_index do |line, index| %>
                 <% failed = (index + 1 == @view_slice_pagination[:record_number]) %>
                 <tr id="<%= index + 1 %>" tabindex="<%= index + 1 %>" class='<%= "records-failed" if failed %>'>
-                  <td class='records-line-number'><%= @slice.record_number_at(index) %></td>
+                  <% record_number = @slice.record_number_at(index) %>
+                  <td class='records-line-number'><%= record_number %></td>
                   <td><code><%= highlight_record(line) %></code></td>
                   <% if can?(:edit_slice, @job) %>
                     <td class='records-action'>
-                      <%= link_to "Edit", edit_slice_job_path(@job, error_type: @failure_exception.class_name, slice_id: @slice.id, line_index: index, record_digest: record_digest(line)), class: 'btn btn-primary btn-sm' %>
+                      <%= link_to "Edit", edit_slice_job_path(@job, error_type: @failure_exception.class_name, slice_id: @slice.id, line_index: index, record_number: record_number, record_digest: record_digest(line)), class: 'btn btn-primary btn-sm' %>
                     </td>
                   <% end %>
                 </tr>

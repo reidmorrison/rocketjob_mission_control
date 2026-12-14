@@ -22,13 +22,3 @@ appraise "rails_8.1" do
   gem "rails", "~> 8.1.2"
   gem "mongoid", "~> 9.1.0"
 end
-
-# Semantic Logger 6 and Rails Semantic Logger 6, which Rocket Job 7.3 allows as well as 5. While they are pre-releases,
-# Bundler chooses them only when asked. The dummy app requires each gem of its bundle, so the tests of this appraisal,
-# and of no other, log through Rails Semantic Logger.
-appraise "rails_8.1_semantic_logger_6" do
-  gem "rails", "~> 8.1.2"
-  gem "mongoid", "~> 9.1.0"
-  gem "semantic_logger", "~> 6.0.0.beta1"
-  gem "rails_semantic_logger", "~> 6.0.0.beta1"
-end

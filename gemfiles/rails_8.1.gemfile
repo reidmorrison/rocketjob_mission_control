@@ -26,5 +26,6 @@ gem "rubocop-minitest", require: false
 gem "rubocop-performance", require: false
 gem "rubocop-rails", require: false
 gem "rubocop-rake", require: false
+gem "rails_semantic_logger", "~> 6.0.0.beta1"
 
 gemspec path: "../"

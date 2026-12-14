@@ -9,7 +9,8 @@ Mission Control 8 goes with Rocket Job 8.
 
 ### Breaking changes
 
-- Require Ruby 3.3 or later, `rocketjob` ~> 8.0 and `iostreams` ~> 3.0. Rocket Job 8 requires `semantic_logger` 6.
+- Require Ruby 3.3 or later, `rocketjob` ~> 8.0 and `iostreams` ~> 3.0. Rocket Job 8 requires Ruby 3.3.1 or later and
+  `semantic_logger` 6.
 - The job and Dirmon entry pages no longer show the schema that Rocket Job 7 proposes to replace each
   category's deprecated options, since Rocket Job 8 removes those options and `RocketJob::SchemaProposal`.
   Upgrade to Mission Control 7.3 and Rocket Job 7.3 first, to see the proposals and apply them with
@@ -36,7 +37,8 @@ Mission Control 8 goes with Rocket Job 8.
 ### Internal
 
 - Remove the appraisal `rails_8.1_semantic_logger_6`: every appraisal runs on Semantic Logger 6, which Rocket Job 8
-  requires.
+  requires. The appraisal `rails_8.1` adds Rails Semantic Logger 6, so that its tests log through it, as those of
+  `rails_8.1_semantic_logger_6` did.
 
 ## [7.3.0] 2026-12-13
 

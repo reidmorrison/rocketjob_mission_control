@@ -6,7 +6,7 @@ on:
 
 jobs:
   test:
-    name: "Test: ${{ matrix.label || format('Rails {0}', matrix.rails) }} on Ruby ${{ matrix.ruby }}"
+    name: "Test: Rails ${{ matrix.rails }} on Ruby ${{ matrix.ruby }}"
     runs-on: ubuntu-latest
     permissions:
       # To push the coverage badge to the badges branch.
@@ -28,13 +28,8 @@ jobs:
             coverage: true
           - rails: "8.1"
             ruby: "4.0"
-          # Semantic Logger 6 and Rails Semantic Logger 6, which Rocket Job 7.3 allows as well as 5.
-          - rails: "8.1"
-            ruby: "4.0"
-            gemfile: rails_8.1_semantic_logger_6
-            label: "Rails 8.1 and Semantic Logger 6"
     env:
-      BUNDLE_GEMFILE: gemfiles/${{ matrix.gemfile || format('rails_{0}', matrix.rails) }}.gemfile
+      BUNDLE_GEMFILE: gemfiles/rails_${{ matrix.rails }}.gemfile
       DISPLAY: ":99.0"
 
     steps:

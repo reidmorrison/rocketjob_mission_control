@@ -17,7 +17,7 @@ RJMC is one of a family of gems by the same author, all checked out one director
 
 Rocket Job Pro and Enterprise functionality has been rolled into `rocketjob` itself; there are no separate `rocketjob_pro` / `rocketjob_enterprise` gems. To develop against a local copy of any dependency, point `rjmc/Gemfile` at `path: "../<gem>"`.
 
-RJMC's `main` is the 8.0 line: it depends on Rocket Job 8 (`rocketjob ~> 8.0`), which requires IOStreams 3.0, Semantic Logger 6 and Ruby 3.3.1. IOStreams 3.0 is bundled from rubygems.org. Rocket Job 8 is not released yet, so the Gemfile bundles it from the `main` branch on GitHub: a CI failure can come from a change on that branch rather than from RJMC, so compare its time with Rocket Job's latest merges, and `bundle update rocketjob` before reproducing it. Read the `main` branches of the local checkouts. The 7.3 line depends on Rocket Job 7.3 and IOStreams 2.2, whose `v7` and `v2` branches hold those releases.
+RJMC's `main` is the 8.0 line: it depends on Rocket Job 8 (`rocketjob ~> 8.0`), which requires IOStreams 3.0, Semantic Logger 6 and Ruby 3.3.1. Rocket Job 8 and IOStreams 3.0 are bundled from rubygems.org. Read the `main` branches of the local checkouts. The 7.3 line depends on Rocket Job 7.3 and IOStreams 2.2, whose `v7` and `v2` branches hold those releases.
 
 ## Commands
 

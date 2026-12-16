@@ -2,10 +2,6 @@ source "https://rubygems.org"
 
 gemspec
 
-# Rocket Job 8.0 has not been released yet. Remove once it is published to rubygems.org, which the gemspec
-# already requires.
-gem "rocketjob", github: "reidmorrison/rocketjob", branch: "main"
-
 gem "minitest", "~> 6.1"
 gem "mongoid", "~> 9.1.0"
 # Rails 8.1.2 is the first 8.1 release whose test runner supports Minitest 6.

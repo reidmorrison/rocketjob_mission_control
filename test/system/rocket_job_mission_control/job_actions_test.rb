@@ -25,7 +25,7 @@ module RocketJobMissionControl
 
         accept_confirm { click_on "Pause" }
 
-        assert_text "Paused"
+        assert_no_link "Pause", exact: true
         assert_equal :paused, job.reload.state
       end
 
@@ -36,6 +36,7 @@ module RocketJobMissionControl
 
         accept_confirm { click_on "Resume" }
 
+        assert_no_link "Resume", exact: true
         assert_equal :running, job.reload.state
       end
 
@@ -45,6 +46,7 @@ module RocketJobMissionControl
 
         accept_confirm { click_on "Fail" }
 
+        assert_no_link "Fail", exact: true
         assert_equal :failed, job.reload.state
       end
 
@@ -55,6 +57,7 @@ module RocketJobMissionControl
 
         accept_confirm { click_on "Retry" }
 
+        assert_no_link "Retry", exact: true
         assert_not_equal :failed, job.reload.state
       end
 
@@ -64,6 +67,7 @@ module RocketJobMissionControl
 
         accept_confirm { click_on "Abort" }
 
+        assert_no_link "Abort", exact: true
         assert_equal :aborted, job.reload.state
       end
 
@@ -84,6 +88,7 @@ module RocketJobMissionControl
 
         accept_confirm { click_on "Run" }
 
+        assert_no_link "Run", exact: true
         assert_nil scheduled_job.reload.run_at
       end
 
@@ -93,6 +98,7 @@ module RocketJobMissionControl
 
         accept_confirm { click_on "Destroy" }
 
+        assert_no_link "Destroy", exact: true
         assert_nil RocketJob::Job.where(id: job_id).first
       end
     end

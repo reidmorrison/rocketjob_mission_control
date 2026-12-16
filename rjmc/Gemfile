@@ -7,8 +7,7 @@ gem "sprockets-rails"
 
 gem "iostreams" # , path: "../../iostreams"
 gem "rails_semantic_logger" # , path: "../../rails_semantic_logger"
-# Rocket Job 8.0 has not been released yet.
-gem "rocketjob", github: "reidmorrison/rocketjob", branch: "main" # , path: "../../rocketjob"
+gem "rocketjob" # , path: "../../rocketjob"
 gem "rocketjob_mission_control", path: "../"
 
 group :development do

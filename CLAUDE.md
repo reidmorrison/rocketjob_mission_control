@@ -57,7 +57,7 @@ bin/rails c             # console
 bin/rocketjob           # start a Rocket Job server with 10 workers (processes queued jobs)
 ```
 
-To develop against a local checkout of Rocket Job, edit `rjmc/Gemfile` to point `rocketjob` at `path:` instead of `github:`. Seed jobs `AllTypesJob`, `CSVJob`, `KaboomBatchJob` live in the dummy app for DirmonEntry / batch / error-path testing.
+To develop against a local checkout of Rocket Job, uncomment the `path: "../../rocketjob"` option of `rocketjob` in `rjmc/Gemfile`. Seed jobs `AllTypesJob`, `CSVJob`, `KaboomBatchJob` live in the dummy app for DirmonEntry / batch / error-path testing.
 
 #### Visual verification with headless Chrome
 
